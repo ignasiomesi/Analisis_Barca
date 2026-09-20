@@ -1,0 +1,65 @@
+name: Update Barcelona Analysis
+
+on:
+  workflow_dispatch:
+
+  schedule:
+    # Se ejecuta cada 6 horas.
+    # GitHub Actions usa UTC para los cron.
+    - cron: "15 */6 * * *"
+
+concurrency:
+  group: update-barcelona-analysis
+  cancel-in-progress: false
+
+jobs:
+  update-analysis:
+    name: Update analysis pipeline
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 30
+
+    env:
+      GOAL_API_KEY: ${{ secrets.GOAL_API_KEY }}
+      API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check required secrets
+        shell: bash
+        run: |
+          missing=0
+
+          for name in \
+            GOAL_API_KEY \
+            API_FOOTBALL_KEY \
+            SUPABASE_URL \
+            SUPABASE_SECRET_KEY
+          do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing required secret: $name"
+              missing=1
+            fi
+          done
+
+          if [ "$missing" -ne 0 ]; then
+            exit 1
+          fi
+
+          echo "Required environment variables are available."
+
+      - name: Run analysis pipeline
+        run: npm run update-analysis

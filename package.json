@@ -6,12 +6,35 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "import:fixtures": "node scripts/import-football-fixtures.mjs",
+    "import:match-enrichment": "node scripts/import-match-enrichment.mjs",
+    "sync:analysis": "node scripts/sync-analysis-window.mjs",
+    "test:analysis": "node --test scripts/tests/goal-api.test.mjs",
+    "test:statistics": "node --experimental-strip-types --test scripts/tests/statistical-engine.test.mjs",
+    "test:simulation": "node --experimental-strip-types --test scripts/tests/match-simulator.test.mjs",
+    "analyze:statistics": "node --experimental-strip-types scripts/run-statistical-engine.mjs",
+    "snapshot:analysis": "node --experimental-strip-types scripts/save-analysis-snapshot.mjs",
+    "probe:players": "node scripts/probe-sportmonks-player-stats.mjs",
+    "check:sportmonks": "node scripts/check-sportmonks-access.mjs",
+    "import:sportmonks-players": "node scripts/import-sportmonks-player-fixture.mjs",
+    "probe:player-window": "node scripts/probe-sportmonks-player-window.mjs",
+    "test:players": "node --experimental-strip-types --test scripts/tests/player-engine.test.mjs",
+    "analyze:players": "node --experimental-strip-types scripts/run-player-engine.mjs",
+    "test:player-signals": "node --experimental-strip-types --test scripts/tests/player-signals.test.mjs",
+    "analyze:player-signals": "node --experimental-strip-types scripts/run-player-signals.mjs",
+    "test:matchups": "node --experimental-strip-types --test scripts/tests/matchup-engine.test.mjs",
+    "analyze:matchups": "node --experimental-strip-types scripts/run-tactical-matchups.mjs",
+    "test:squad-selector": "node --experimental-strip-types --test scripts/tests/squad-selector.test.mjs",
+    "update-analysis:preview": "node scripts/update-analysis-pipeline.mjs --preview",
+    "update-analysis": "node scripts/update-analysis-pipeline.mjs --write"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.116.0",
     "next": "16.3.5",
     "react": "19.2.8",
-    "react-dom": "19.2.8"
+    "react-dom": "19.2.8",
+    "recharts": "^3.10.1"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",

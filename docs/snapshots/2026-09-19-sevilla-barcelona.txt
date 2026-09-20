@@ -1,0 +1,295 @@
+﻿
+> estadisticas-barca@0.1.0 analyze:statistics
+> node --experimental-strip-types scripts/run-statistical-engine.mjs
+
+
+========================================
+PR├ôXIMO PARTIDO
+========================================
+Sevilla vs Barcelona
+Competici├│n: LaLiga
+Fecha: 2026-09-19T19:00:00+00:00
+
+========================================
+FC BARCELONA
+========================================
+
+├Ültimos 5
+----------------------------------------
+PJ: 5
+V-E-D: 5-0-0
+GF total: 26
+GC total: 7
+GF promedio: 5.2
+GC promedio: 1.4
+Porter├¡as a cero: 1
+Partidos marcando: 5
+Tiros promedio: 23.4
+Tiros al arco: 8.6
+C├│rners: 8
+Faltas: 8.2
+Offsides: 2.8
+Amarillas: 1.6
+Rojas: N/D
+Pases: 731.2
+Pases correctos: 671
+Precisi├│n pases: 91.766958%
+Atajadas: 2
+Posesi├│n: 72% (muestra 2, cobertura 40%)
+
+├Ültimos 10
+----------------------------------------
+PJ: 10
+V-E-D: 8-0-2
+GF total: 37
+GC total: 12
+GF promedio: 3.7
+GC promedio: 1.2
+Porter├¡as a cero: 3
+Partidos marcando: 9
+Tiros promedio: 18.4
+Tiros al arco: 7.3
+C├│rners: 6.555556
+Faltas: 8.9
+Offsides: 2.9
+Amarillas: 1.4
+Rojas: N/D
+Pases: 687.1
+Pases correctos: 623.9
+Precisi├│n pases: 90.801921%
+Atajadas: 1.9
+Posesi├│n: 70.75% (muestra 4, cobertura 40%)
+
+├Ültimos 20
+----------------------------------------
+PJ: 20
+V-E-D: 17-0-3
+GF total: 60
+GC total: 20
+GF promedio: 3
+GC promedio: 1
+Porter├¡as a cero: 7
+Partidos marcando: 18
+Tiros promedio: 16.85
+Tiros al arco: 7.05
+C├│rners: 6.157895
+Faltas: 9.7
+Offsides: 2.55
+Amarillas: 1.6
+Rojas: 1
+Pases: 648.2
+Pases correctos: 587.7
+Precisi├│n pases: 90.666461%
+Atajadas: 2.05
+Posesi├│n: 68% (muestra 5, cobertura 25%)
+
+Contexto VISITANTE dentro de ├║ltimos 5
+----------------------------------------
+PJ: 2
+V-E-D: 2-0-0
+GF total: 9
+GC total: 2
+GF promedio: 4.5
+GC promedio: 1
+Porter├¡as a cero: 1
+Partidos marcando: 2
+Tiros promedio: 18.5
+Tiros al arco: 8
+C├│rners: 4.5
+Faltas: 8.5
+Offsides: 3
+Amarillas: 2
+Rojas: N/D
+Pases: 785.5
+Pases correctos: 717.5
+Precisi├│n pases: 91.343094%
+Atajadas: 3
+Posesi├│n: 75% (muestra 1, cobertura 50%)
+
+Contexto VISITANTE dentro de ├║ltimos 10
+----------------------------------------
+PJ: 5
+V-E-D: 3-0-2
+GF total: 15
+GC total: 6
+GF promedio: 3
+GC promedio: 1.2
+Porter├¡as a cero: 2
+Partidos marcando: 4
+Tiros promedio: 13.4
+Tiros al arco: 5.4
+C├│rners: 4.4
+Faltas: 9
+Offsides: 2
+Amarillas: 1.6
+Rojas: N/D
+Pases: 693.2
+Pases correctos: 625.4
+Precisi├│n pases: 90.219273%
+Atajadas: 2.8
+Posesi├│n: 75.5% (muestra 2, cobertura 40%)
+
+Contexto VISITANTE dentro de ├║ltimos 20
+----------------------------------------
+PJ: 9
+V-E-D: 7-0-2
+GF total: 23
+GC total: 9
+GF promedio: 2.555556
+GC promedio: 1
+Porter├¡as a cero: 3
+Partidos marcando: 8
+Tiros promedio: 14.333333
+Tiros al arco: 5.666667
+C├│rners: 5
+Faltas: 9.111111
+Offsides: 2.222222
+Amarillas: 1.666667
+Rojas: 1
+Pases: 673.777778
+Pases correctos: 608.222222
+Precisi├│n pases: 90.270449%
+Atajadas: 2.444444
+Posesi├│n: 75.5% (muestra 2, cobertura 22.222222%)
+
+========================================
+SEVILLA
+========================================
+
+├Ültimos 5
+----------------------------------------
+PJ: 5
+V-E-D: 3-1-1
+GF total: 7
+GC total: 5
+GF promedio: 1.4
+GC promedio: 1
+Porter├¡as a cero: 2
+Partidos marcando: 5
+Tiros promedio: 10.2
+Tiros al arco: 3.6
+C├│rners: 4.5
+Faltas: 11.6
+Offsides: 1.5
+Amarillas: 2.5
+Rojas: 0.5
+Pases: 299.6
+Pases correctos: 237.4
+Precisi├│n pases: 79.238985%
+Atajadas: 1.8
+Posesi├│n: 46% (muestra 1, cobertura 20%)
+
+├Ültimos 10
+----------------------------------------
+PJ: 10
+V-E-D: 6-1-3
+GF total: 14
+GC total: 11
+GF promedio: 1.4
+GC promedio: 1.1
+Porter├¡as a cero: 2
+Partidos marcando: 8
+Tiros promedio: 12.1
+Tiros al arco: 4.1
+C├│rners: 3.777778
+Faltas: 13.7
+Offsides: 1.888889
+Amarillas: 2.777778
+Rojas: 0.666667
+Pases: 336.2
+Pases correctos: 269.1
+Precisi├│n pases: 80.041642%
+Atajadas: 1.9
+Posesi├│n: 47% (muestra 3, cobertura 30%)
+
+├Ültimos 20
+----------------------------------------
+PJ: 20
+V-E-D: 9-3-8
+GF total: 24
+GC total: 27
+GF promedio: 1.2
+GC promedio: 1.35
+Porter├¡as a cero: 4
+Partidos marcando: 15
+Tiros promedio: 11.526316
+Tiros al arco: 3.210526
+C├│rners: 4.111111
+Faltas: 13.842105
+Offsides: 2.055556
+Amarillas: 2.611111
+Rojas: 0.6
+Pases: 354.052632
+Pases correctos: 281.684211
+Precisi├│n pases: 79.559982%
+Atajadas: 1.842105
+Posesi├│n: 47% (muestra 3, cobertura 15%)
+
+Contexto LOCAL dentro de ├║ltimos 5
+----------------------------------------
+PJ: 2
+V-E-D: 1-0-1
+GF total: 2
+GC total: 3
+GF promedio: 1
+GC promedio: 1.5
+Porter├¡as a cero: 1
+Partidos marcando: 2
+Tiros promedio: 17
+Tiros al arco: 4.5
+C├│rners: 5
+Faltas: 14
+Offsides: 1.5
+Amarillas: 1.5
+Rojas: N/D
+Pases: 353.5
+Pases correctos: 283.5
+Precisi├│n pases: 80.19802%
+Atajadas: 1
+Posesi├│n: 46% (muestra 1, cobertura 50%)
+
+Contexto LOCAL dentro de ├║ltimos 10
+----------------------------------------
+PJ: 5
+V-E-D: 3-0-2
+GF total: 6
+GC total: 6
+GF promedio: 1.2
+GC promedio: 1.2
+Porter├¡as a cero: 1
+Partidos marcando: 4
+Tiros promedio: 16.4
+Tiros al arco: 5
+C├│rners: 3.8
+Faltas: 15.6
+Offsides: 1.8
+Amarillas: 3.2
+Rojas: 1
+Pases: 361.6
+Pases correctos: 283.4
+Precisi├│n pases: 78.373894%
+Atajadas: 1.8
+Posesi├│n: 47.5% (muestra 2, cobertura 40%)
+
+Contexto LOCAL dentro de ├║ltimos 20
+----------------------------------------
+PJ: 9
+V-E-D: 5-1-3
+GF total: 10
+GC total: 10
+GF promedio: 1.111111
+GC promedio: 1.111111
+Porter├¡as a cero: 2
+Partidos marcando: 7
+Tiros promedio: 15.111111
+Tiros al arco: 4
+C├│rners: 3.888889
+Faltas: 14.444444
+Offsides: 2
+Amarillas: 2.777778
+Rojas: 1
+Pases: 353.555556
+Pases correctos: 277.333333
+Precisi├│n pases: 78.441232%
+Atajadas: 1.444444
+Posesi├│n: 47.5% (muestra 2, cobertura 22.222222%)
