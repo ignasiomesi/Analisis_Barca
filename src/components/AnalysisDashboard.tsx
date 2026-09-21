@@ -11,8 +11,12 @@ import {
 } from "@/components/TrendsCharts";
 
 import {
-  MatchSimulator,
-} from "@/components/MatchSimulator";
+  SimulationModelSwitcher,
+} from "@/components/SimulationModelSwitcher";
+
+import {
+  LastMatchProtagonists,
+} from "@/components/LastMatchProtagonists";
 
 import {
   getLiveTacticalAnalysis,
@@ -21,6 +25,18 @@ import {
 import {
   simulateMatchV12,
 } from "@/lib/simulation/match-simulator-v1-2";
+
+import {
+  simulateMatchDixonColes,
+} from "@/lib/simulation/dixon-coles-simulator";
+
+import {
+  simulateMatchRecencyPoisson,
+} from "@/lib/simulation/recency-poisson-simulator";
+
+import {
+  simulateMatchBootstrap,
+} from "@/lib/simulation/bootstrap-simulator";
 
 // =========================================================
 // TIPOS
@@ -492,42 +508,109 @@ export async function AnalysisDashboard({
    * CONTEXTO TÁCTICO / JUGADORES
    * =======================================================
    *
-   * Esta información ya está almacenada
+   * La información ya está almacenada
    * en Supabase.
-   *
-   * getLiveTacticalAnalysis() NO necesita
-   * volver a consultar API-Football para
-   * construir la pantalla.
    */
   const tacticalAnalysis =
     await getLiveTacticalAnalysis();
 
+  // =======================================================
+  // ENCONTRAR BARCELONA EN EL MOTOR TÁCTICO
+  // =======================================================
+
+  const barcelonaId =
+    String(
+      analysis
+        .barcelona
+        .team
+        .id
+    );
+
+  const barcaTactical =
+    String(
+      tacticalAnalysis
+        .teamA
+        .id
+    ) ===
+    barcelonaId
+      ? tacticalAnalysis
+          .teamA
+      : String(
+            tacticalAnalysis
+              .teamB
+              .id
+          ) ===
+          barcelonaId
+        ? tacticalAnalysis
+            .teamB
+        : null;
+
+  // =======================================================
+  // ÚLTIMO PARTIDO DE BARCELONA
+  // =======================================================
+
+  /*
+   * analysis.barcelona.series está ordenado:
+   *
+   * antiguo -> reciente
+   *
+   * Por lo tanto .at(-1) corresponde
+   * al último partido terminado.
+   */
+  const lastBarcelonaMatch =
+    analysis
+      .barcelona
+      .series
+      .at(-1);
+
   /*
    * =======================================================
-   * SIMULACIÓN V1.2
+   * MODELOS DE SIMULACIÓN
    * =======================================================
-   *
-   * Internamente:
-   *
-   * simulation-v1.1
-   *        ↓
-   * mismo Monte Carlo
-   *        ↓
-   * mismo marcador
-   *        ↓
-   * asignación de jugadores
-   *        ↓
-   * goles / asistencias / amarillas / minutos
-   *
-   * Por eso NO estamos sustituyendo V1.1.
-   * V1.2 está construida encima de ella.
    */
-  const simulation =
-    simulateMatchV12(
-      analysis,
-      tacticalAnalysis,
-      10_000
-    );
+
+  const simulations = {
+    // -----------------------------------------------------
+    // Simulation V1.2
+    // -----------------------------------------------------
+
+    v12:
+      simulateMatchV12(
+        analysis,
+        tacticalAnalysis,
+        10_000
+      ),
+
+    // -----------------------------------------------------
+    // Dixon-Coles
+    // -----------------------------------------------------
+
+    dixonColes:
+      simulateMatchDixonColes(
+        analysis,
+        10_000
+      ),
+
+    // -----------------------------------------------------
+    // Poisson reciente
+    // -----------------------------------------------------
+
+    recencyPoisson:
+      simulateMatchRecencyPoisson(
+        analysis,
+        10_000
+      ),
+
+    // -----------------------------------------------------
+    // Bootstrap histórico
+    // -----------------------------------------------------
+
+    bootstrap:
+      simulateMatchBootstrap(
+        analysis,
+        10_000
+      ),
+  };
 
   const matchDate =
     new Date(
@@ -548,7 +631,7 @@ export async function AnalysisDashboard({
         <div className="mb-10">
 
           <p className="text-sm font-bold uppercase tracking-[0.2em] text-blue-700">
-            Motor estadístico V1.2
+            Laboratorio estadístico · 4 modelos
           </p>
 
           <h2 className="mt-2 text-3xl font-black tracking-tight text-slate-950 md:text-4xl">
@@ -556,12 +639,45 @@ export async function AnalysisDashboard({
           </h2>
 
           <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-600">
-            La versión 1.2 conserva el modelo estadístico
-            anterior y añade contexto individual de jugadores
-            y roles tácticos recientes.
+            El encuentro se analiza con cuatro metodologías
+            independientes: Simulation V1.2, Dixon-Coles,
+            Poisson con mayor peso a la forma reciente y
+            Bootstrap histórico.
           </p>
 
         </div>
+
+        {/* =================================================
+            PROTAGONISTAS DEL ÚLTIMO PARTIDO
+        ================================================= */}
+
+        {barcaTactical ? (
+
+          <LastMatchProtagonists
+            team={
+              barcaTactical
+            }
+            lastMatch={
+              lastBarcelonaMatch
+                ? {
+                    opponentName:
+                      lastBarcelonaMatch
+                        .opponentName,
+
+                    date:
+                      lastBarcelonaMatch
+                        .date,
+
+                    competition:
+                      lastBarcelonaMatch
+                        .competition
+                        .nombre,
+                  }
+                : null
+            }
+          />
+
+        ) : null}
 
         {/* =================================================
             PRÓXIMO PARTIDO
@@ -653,7 +769,7 @@ export async function AnalysisDashboard({
         </section>
 
         {/* =================================================
-            COMPARACIÓN
+            COMPARACIÓN ESTADÍSTICA DE EQUIPOS
         ================================================= */}
 
         <MatchComparison
@@ -663,12 +779,12 @@ export async function AnalysisDashboard({
         />
 
         {/* =================================================
-            SIMULADOR V1.2
+            LABORATORIO DE SIMULACIONES
         ================================================= */}
 
-        <MatchSimulator
-          simulation={
-            simulation
+        <SimulationModelSwitcher
+          simulations={
+            simulations
           }
         />
 

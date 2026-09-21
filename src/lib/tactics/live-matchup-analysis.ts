@@ -1947,6 +1947,24 @@ async function buildTeam({
         .records
         .length,
 
+    /*
+     * Registros individuales partido a partido.
+     *
+     * Se exponen para poder analizar directamente
+     * un fixture concreto, por ejemplo:
+     *
+     * - protagonistas del último partido
+     * - goles
+     * - asistencias
+     * - rating
+     * - creación
+     * - duelos
+     * - recuperaciones
+     */
+    records:
+      recordResult
+        .records,
+
     playersDetected:
       engine
         .players
@@ -2270,6 +2288,14 @@ export async function getLiveTacticalAnalysis() {
         analyzedA
           .observations,
 
+      /*
+       * Datos individuales de cada jugador
+       * en cada fixture de la ventana.
+       */
+      records:
+        analyzedA
+          .records,
+
       playersDetected:
         analyzedA
           .playersDetected,
@@ -2322,6 +2348,14 @@ export async function getLiveTacticalAnalysis() {
       observations:
         analyzedB
           .observations,
+
+      /*
+       * Datos individuales de cada jugador
+       * en cada fixture de la ventana.
+       */
+      records:
+        analyzedB
+          .records,
 
       playersDetected:
         analyzedB

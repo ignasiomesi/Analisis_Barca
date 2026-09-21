@@ -59,19 +59,6 @@ export type MatchupTeamInput = {
 
   players: PlayerSignalsResult[];
 
-  /*
-   * Roles tácticos enriquecidos.
-   *
-   * Ejemplo:
-   *
-   * {
-   *   "386828": "right_wide",
-   *   "396623": "centre_back"
-   * }
-   *
-   * Si existe override, tiene prioridad
-   * sobre la posición general del proveedor.
-   */
   roleOverrides?: Record<
     string,
     TacticalRole
@@ -87,18 +74,8 @@ export type MatchupPlayer = {
 
   name: string;
 
-  /*
-   * Posición original del proveedor.
-   *
-   * Ejemplo:
-   * Defender / Midfielder / Attacker
-   */
   position: string | null;
 
-  /*
-   * Rol táctico utilizado realmente
-   * por el Matchup Engine.
-   */
   role: TacticalRole;
 };
 
@@ -176,6 +153,41 @@ export type MatchupDataQuality = {
 };
 
 // =========================================================
+// NARRATIVA DEL CRUCE
+// =========================================================
+
+export type MatchupNarrativeStatus =
+  | "available"
+  | "limited"
+  | "unavailable";
+
+export type MatchupNarrative = {
+  status:
+    MatchupNarrativeStatus;
+
+  headline: string;
+
+  text: string;
+
+  factors: string[];
+
+  coveragePct:
+    number | null;
+
+  sampleQuality:
+    SampleQuality;
+
+  reliability:
+    Reliability;
+
+  reference:
+    "last20";
+
+  scoring:
+    "none";
+};
+
+// =========================================================
 // MATCHUP
 // =========================================================
 
@@ -205,6 +217,9 @@ export type TacticalMatchup = {
 
   dataQuality:
     MatchupDataQuality;
+
+  narrative:
+    MatchupNarrative;
 
   limitations: string[];
 };
@@ -545,21 +560,6 @@ function resolveTacticalRole(
       player.player.id
     ];
 
-  /*
-   * Cuando tenemos un rol enriquecido
-   * desde formación/grid, tiene prioridad.
-   *
-   * Ejemplo:
-   *
-   * API-Football:
-   * Lamine → Attacker
-   *
-   * Formación reciente:
-   * Lamine → right_wide
-   *
-   * Resultado:
-   * right_wide
-   */
   if (
     override &&
     override !==
@@ -568,11 +568,6 @@ function resolveTacticalRole(
     return override;
   }
 
-  /*
-   * Fallback para fuentes que ya
-   * entreguen posiciones suficientemente
-   * detalladas.
-   */
   return classifyTacticalRole(
     player.player.position
   );
@@ -844,10 +839,6 @@ function signalToEvidence(
     return null;
   }
 
-  /*
-   * Para entrar al matchup necesitamos,
-   * al menos, valor histórico last20.
-   */
   if (
     primary.last20.value ===
     null
@@ -966,7 +957,8 @@ function minimumSampleQuality(
     MatchupMetricEvidence[]
 ): SampleQuality {
   if (
-    evidence.length === 0
+    evidence.length ===
+    0
   ) {
     return "unavailable";
   }
@@ -1017,7 +1009,8 @@ function minimumCoverage(
       );
 
   if (
-    values.length === 0
+    values.length ===
+    0
   ) {
     return null;
   }
@@ -1036,7 +1029,8 @@ function conservativeReliability(
     MatchupMetricEvidence[]
 ): Reliability {
   if (
-    evidence.length === 0
+    evidence.length ===
+    0
   ) {
     return "unavailable";
   }
@@ -1117,17 +1111,6 @@ function matchupQualityStatus(
     return "unavailable";
   }
 
-  /*
-   * Para llamar "sufficient" a la
-   * evidencia pedimos:
-   *
-   * - todas las señales solicitadas
-   * - cobertura suficiente
-   * - muestra moderate o strong
-   *
-   * No significa que un jugador
-   * sea mejor que otro.
-   */
   const attackerSampleGood =
     SAMPLE_QUALITY_ORDER[
       attacker.sampleQuality
@@ -1221,6 +1204,603 @@ function matchupId(
 }
 
 // =========================================================
+// FORMATO DE NARRATIVA
+// =========================================================
+
+function roundValue(
+  value: number,
+  decimals:
+    number
+) {
+  const factor =
+    10 **
+    decimals;
+
+  return (
+    Math.round(
+      value *
+      factor
+    ) /
+    factor
+  );
+}
+
+function formatEvidenceValue(
+  evidence:
+    MatchupMetricEvidence,
+  value:
+    number
+) {
+  /*
+   * En el Matchup Engine las métricas primarias
+   * actuales son porcentajes o métricas por 90.
+   *
+   * Mantenemos soporte para rating por si en una
+   * versión futura entra como evidencia primaria.
+   */
+  if (
+    evidence.metric ===
+      "rating"
+  ) {
+    return String(
+      roundValue(
+        value,
+        2
+      )
+    );
+  }
+
+  if (
+    /Pct$/u.test(
+      evidence.metric
+    )
+  ) {
+    return `${roundValue(
+      value,
+      1
+    )}%`;
+  }
+
+  return `${roundValue(
+    value,
+    2
+  )} por 90`;
+}
+
+function lowerFirst(
+  value: string
+) {
+  if (!value) {
+    return value;
+  }
+
+  return (
+    value
+      .charAt(0)
+      .toLowerCase() +
+    value.slice(
+      1
+    )
+  );
+}
+
+// =========================================================
+// PUNTO RECIENTE DE EVIDENCIA
+// =========================================================
+
+function recentEvidencePoint(
+  evidence:
+    MatchupMetricEvidence
+): {
+  window:
+    5 | 10 | 20;
+
+  value:
+    number;
+
+  trend:
+    TrendDirection;
+} | null {
+  if (
+    evidence.last5 !==
+    null
+  ) {
+    return {
+      window: 5,
+
+      value:
+        evidence.last5,
+
+      trend:
+        evidence
+          .trend5Vs20,
+    };
+  }
+
+  if (
+    evidence.last10 !==
+    null
+  ) {
+    return {
+      window: 10,
+
+      value:
+        evidence.last10,
+
+      trend:
+        evidence
+          .trend10Vs20,
+    };
+  }
+
+  if (
+    evidence.last20 !==
+    null
+  ) {
+    return {
+      window: 20,
+
+      value:
+        evidence.last20,
+
+      trend:
+        "unavailable",
+    };
+  }
+
+  return null;
+}
+
+// =========================================================
+// TEXTO DE TENDENCIA
+// =========================================================
+
+function evidenceTrendText(
+  trend:
+    TrendDirection
+) {
+  if (
+    trend ===
+    "up"
+  ) {
+    return (
+      "por encima de su referencia de 20 partidos"
+    );
+  }
+
+  if (
+    trend ===
+    "down"
+  ) {
+    return (
+      "por debajo de su referencia de 20 partidos"
+    );
+  }
+
+  if (
+    trend ===
+    "stable"
+  ) {
+    return (
+      "estable respecto de su referencia de 20 partidos"
+    );
+  }
+
+  return (
+    "sin tendencia reciente comparable"
+  );
+}
+
+// =========================================================
+// FACTOR NARRATIVO
+// =========================================================
+
+function buildEvidenceFactor(
+  player:
+    MatchupPlayer,
+  evidence:
+    MatchupMetricEvidence
+) {
+  const recent =
+    recentEvidencePoint(
+      evidence
+    );
+
+  if (!recent) {
+    return null;
+  }
+
+  const metricLabel =
+    lowerFirst(
+      evidence.metricLabel
+    );
+
+  const value =
+    formatEvidenceValue(
+      evidence,
+      recent.value
+    );
+
+  if (
+    recent.window ===
+    20
+  ) {
+    return (
+      `${player.name}: ${evidence.signalLabel.toLowerCase()} con ${metricLabel} de ${value} en la referencia de 20 partidos.`
+    );
+  }
+
+  return (
+    `${player.name}: ${evidence.signalLabel.toLowerCase()} con ${metricLabel} de ${value} en sus últimos ${recent.window}, ${evidenceTrendText(recent.trend)}.`
+  );
+}
+
+// =========================================================
+// ETIQUETA DEL TIPO DE CRUCE
+// =========================================================
+
+function relationLabel(
+  relation:
+    MatchupRelation
+) {
+  switch (
+    relation
+  ) {
+    case "left_wide_vs_right_back":
+      return (
+        "extremo izquierdo vs lateral derecho"
+      );
+
+    case "right_wide_vs_left_back":
+      return (
+        "extremo derecho vs lateral izquierdo"
+      );
+
+    case "attacker_vs_centre_back":
+      return (
+        "delantero vs defensa central"
+      );
+
+    case "attacking_midfield_vs_defensive_midfield":
+      return (
+        "mediapunta vs mediocentro defensivo"
+      );
+
+    case "attacking_midfield_vs_central_midfield":
+      return (
+        "mediapunta vs mediocampista central"
+      );
+
+    case "central_midfield_vs_defensive_midfield":
+      return (
+        "mediocampista central vs mediocentro defensivo"
+      );
+
+    case "central_midfield_vs_central_midfield":
+      return (
+        "mediocampista central vs mediocampista central"
+      );
+  }
+}
+
+// =========================================================
+// INTERPRETACIÓN TÁCTICA DEL TIPO DE CRUCE
+// =========================================================
+
+function relationInterpretation(
+  relation:
+    MatchupRelation
+) {
+  switch (
+    relation
+  ) {
+    case "left_wide_vs_right_back":
+    case "right_wide_vs_left_back":
+      return (
+        "Por los roles registrados, este cruce podría concentrar situaciones de uno contra uno, progresión por banda y acciones de creación o remate."
+      );
+
+    case "attacker_vs_centre_back":
+      return (
+        "Por los roles registrados, este cruce podría ser relevante en situaciones de remate, disputa directa y defensa del área."
+      );
+
+    case "attacking_midfield_vs_defensive_midfield":
+      return (
+        "Por los roles registrados, este cruce podría influir en la recepción entre líneas, la progresión central y la recuperación del balón."
+      );
+
+    case "attacking_midfield_vs_central_midfield":
+      return (
+        "Por los roles registrados, este cruce podría influir en la creación entre líneas, la progresión y la presión en zonas interiores."
+      );
+
+    case "central_midfield_vs_defensive_midfield":
+      return (
+        "Por los roles registrados, este cruce podría influir en la circulación, la progresión hacia el último tercio y la recuperación en el centro."
+      );
+
+    case "central_midfield_vs_central_midfield":
+      return (
+        "Por los roles registrados, este cruce podría influir en el control de la posesión, la progresión y la actividad defensiva en el mediocampo."
+      );
+  }
+}
+
+// =========================================================
+// CALIDAD CONSERVADORA DE LA NARRATIVA
+// =========================================================
+
+function narrativeSampleQuality(
+  attacker:
+    MatchupSideQuality,
+  defender:
+    MatchupSideQuality
+):
+  SampleQuality {
+  return (
+    SAMPLE_QUALITY_ORDER[
+      attacker.sampleQuality
+    ] <=
+    SAMPLE_QUALITY_ORDER[
+      defender.sampleQuality
+    ]
+      ? attacker.sampleQuality
+      : defender.sampleQuality
+  );
+}
+
+function narrativeCoverage(
+  attacker:
+    MatchupSideQuality,
+  defender:
+    MatchupSideQuality
+) {
+  const values = [
+    attacker
+      .minimumCoveragePct,
+
+    defender
+      .minimumCoveragePct,
+  ].filter(
+    (
+      value
+    ): value is number =>
+      value !==
+      null
+  );
+
+  if (
+    values.length ===
+    0
+  ) {
+    return null;
+  }
+
+  return Math.min(
+    ...values
+  );
+}
+
+function narrativeReliability(
+  attacker:
+    MatchupSideQuality,
+  defender:
+    MatchupSideQuality
+):
+  Reliability {
+  if (
+    attacker.reliability ===
+      "low_coverage" ||
+    defender.reliability ===
+      "low_coverage"
+  ) {
+    return (
+      "low_coverage"
+    );
+  }
+
+  if (
+    attacker.reliability ===
+      "sufficient_coverage" &&
+    defender.reliability ===
+      "sufficient_coverage"
+  ) {
+    return (
+      "sufficient_coverage"
+    );
+  }
+
+  return (
+    "unavailable"
+  );
+}
+
+// =========================================================
+// LECTURA AUTOMÁTICA DEL CRUCE
+// =========================================================
+
+export function buildMatchupNarrative({
+  relation,
+  attacker,
+  defender,
+  attackerEvidence,
+  defenderEvidence,
+  dataQuality,
+}: {
+  relation:
+    MatchupRelation;
+
+  attacker:
+    MatchupPlayer;
+
+  defender:
+    MatchupPlayer;
+
+  attackerEvidence:
+    MatchupMetricEvidence[];
+
+  defenderEvidence:
+    MatchupMetricEvidence[];
+
+  dataQuality:
+    MatchupDataQuality;
+}):
+  MatchupNarrative {
+  const headline =
+    `${attacker.name} vs ${defender.name} · ${relationLabel(relation)}`;
+
+  const sampleQuality =
+    narrativeSampleQuality(
+      dataQuality.attacker,
+      dataQuality.defender
+    );
+
+  const coveragePct =
+    narrativeCoverage(
+      dataQuality.attacker,
+      dataQuality.defender
+    );
+
+  const reliability =
+    narrativeReliability(
+      dataQuality.attacker,
+      dataQuality.defender
+    );
+
+  if (
+    dataQuality.status ===
+      "unavailable"
+  ) {
+    return {
+      status:
+        "unavailable",
+
+      headline,
+
+      text:
+        `No hay suficiente evidencia estadística de ambos jugadores para construir una lectura reciente del cruce entre ${attacker.name} y ${defender.name}.`,
+
+      factors: [],
+
+      coveragePct,
+
+      sampleQuality,
+
+      reliability,
+
+      reference:
+        "last20",
+
+      scoring:
+        "none",
+    };
+  }
+
+  /*
+   * Mostramos como máximo dos factores de cada jugador.
+   *
+   * No buscamos "la mejor" señal ni calculamos scores.
+   * Conservamos el orden definido por la regla táctica.
+   */
+  const attackerFactors =
+    attackerEvidence
+      .slice(
+        0,
+        2
+      )
+      .map(
+        evidence =>
+          buildEvidenceFactor(
+            attacker,
+            evidence
+          )
+      )
+      .filter(
+        (
+          value
+        ): value is string =>
+          value !==
+          null
+      );
+
+  const defenderFactors =
+    defenderEvidence
+      .slice(
+        0,
+        2
+      )
+      .map(
+        evidence =>
+          buildEvidenceFactor(
+            defender,
+            evidence
+          )
+      )
+      .filter(
+        (
+          value
+        ): value is string =>
+          value !==
+          null
+      );
+
+  const factors = [
+    ...attackerFactors,
+    ...defenderFactors,
+  ];
+
+  let text =
+    factors.join(
+      " "
+    );
+
+  if (text) {
+    text +=
+      " ";
+  }
+
+  text +=
+    relationInterpretation(
+      relation
+    );
+
+  if (
+    dataQuality.status ===
+      "limited"
+  ) {
+    text +=
+      " La cobertura o la calidad de muestra es limitada, por lo que esta lectura debe interpretarse con cautela.";
+  }
+
+  return {
+    status:
+      dataQuality.status ===
+        "sufficient"
+        ? "available"
+        : "limited",
+
+    headline,
+
+    text,
+
+    factors,
+
+    coveragePct,
+
+    sampleQuality,
+
+    reliability,
+
+    reference:
+      "last20",
+
+    scoring:
+      "none",
+  };
+}
+
+// =========================================================
 // CREAR UN MATCHUP
 // =========================================================
 
@@ -1297,6 +1877,39 @@ function buildMatchup({
       defenderRoleOverrides
     );
 
+  const dataQuality:
+    MatchupDataQuality = {
+      status:
+        matchupQualityStatus(
+          attackerQuality,
+          defenderQuality
+        ),
+
+      attacker:
+        attackerQuality,
+
+      defender:
+        defenderQuality,
+    };
+
+  const narrative =
+    buildMatchupNarrative({
+      relation:
+        rule.relation,
+
+      attacker:
+        attackerPlayer,
+
+      defender:
+        defenderPlayer,
+
+      attackerEvidence,
+
+      defenderEvidence,
+
+      dataQuality,
+    });
+
   return {
     id:
       matchupId(
@@ -1324,19 +1937,9 @@ function buildMatchup({
 
     defenderEvidence,
 
-    dataQuality: {
-      status:
-        matchupQualityStatus(
-          attackerQuality,
-          defenderQuality
-        ),
+    dataQuality,
 
-      attacker:
-        attackerQuality,
-
-      defender:
-        defenderQuality,
-    },
+    narrative,
 
     limitations:
       buildLimitations(
@@ -1372,16 +1975,6 @@ function buildDirectionalMatchups({
     const rule
     of MATCHUP_RULES
   ) {
-    /*
-     * IMPORTANTE:
-     *
-     * Aquí ya no clasificamos únicamente
-     * player.player.position.
-     *
-     * Primero intentamos utilizar el rol
-     * táctico enriquecido recibido desde
-     * Squad Selector.
-     */
     const attackers =
       attackingTeam.players.filter(
         player =>
@@ -1560,7 +2153,7 @@ export function buildTacticalMatchupEngine(
         "none",
 
       description:
-        "El motor cruza jugadores de ambos equipos utilizando roles tácticos compatibles y señales estadísticas previamente calculadas. Cuando existen roles enriquecidos desde formación/grid, esos roles tienen prioridad sobre la posición general entregada por el proveedor. El resultado es evidencia estructurada para análisis táctico, no una predicción de quién ganará cada duelo.",
+        "El motor cruza jugadores de ambos equipos utilizando roles tácticos compatibles y señales estadísticas previamente calculadas. Cuando existen roles enriquecidos desde formación/grid, esos roles tienen prioridad sobre la posición general entregada por el proveedor. Además genera una lectura textual determinística basada únicamente en las evidencias disponibles, sin seleccionar ganadores ni asignar puntuaciones.",
 
       limitations: [
         "No existe información x/y de acciones ni tracking de jugadores.",
@@ -1568,6 +2161,7 @@ export function buildTacticalMatchupEngine(
         "Una posición táctica inferida no garantiza que dos jugadores hayan ocupado exactamente la misma zona durante todos los minutos del partido.",
         "Los enfrentamientos son hipótesis posicionales construidas a partir de roles, no enfrentamientos espaciales observados.",
         "El motor conserva cobertura, calidad de muestra y fiabilidad para evitar tratar todas las observaciones como equivalentes.",
+        "Las narrativas describen evidencia estadística y contexto posicional; no predicen quién ganará el enfrentamiento.",
         "No se generan notas, rankings ni ganadores de los enfrentamientos.",
       ],
     },

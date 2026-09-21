@@ -232,6 +232,78 @@ function providerPositionLabel(
   );
 }
 
+function sampleQualityLabel(
+  quality: string
+) {
+  const labels:
+    Record<
+      string,
+      string
+    > = {
+      strong:
+        "Fuerte",
+
+      moderate:
+        "Moderada",
+
+      low:
+        "Baja",
+
+      very_low:
+        "Muy baja",
+
+      unavailable:
+        "No disponible",
+    };
+
+  return (
+    labels[
+      quality
+    ] ??
+    quality
+  );
+}
+
+function narrativeStatusLabel(
+  status: string
+) {
+  if (
+    status ===
+    "available"
+  ) {
+    return "Lectura disponible";
+  }
+
+  if (
+    status ===
+    "limited"
+  ) {
+    return "Lectura con cautela";
+  }
+
+  return "Lectura no disponible";
+}
+
+function narrativeStatusClasses(
+  status: string
+) {
+  if (
+    status ===
+    "available"
+  ) {
+    return "border-indigo-200 bg-indigo-50 text-indigo-700";
+  }
+
+  if (
+    status ===
+    "limited"
+  ) {
+    return "border-amber-200 bg-amber-50 text-amber-700";
+  }
+
+  return "border-slate-200 bg-slate-100 text-slate-500";
+}
+
 // =========================================================
 // PRIORIDAD VISUAL DE MATCHUPS
 // =========================================================
@@ -797,59 +869,59 @@ export default async function TacticaPage() {
         ================================================= */}
 
         <PlayersPanel
-  teamA={{
-    id:
-      analysis
-        .teamA
-        .id,
+          teamA={{
+            id:
+              analysis
+                .teamA
+                .id,
 
-    name:
-      analysis
-        .teamA
-        .name,
+            name:
+              analysis
+                .teamA
+                .name,
 
-    players:
-      analysis
-        .teamA
-        .players,
+            players:
+              analysis
+                .teamA
+                .players,
 
-    signals:
-      analysis
-        .teamA
-        .signals,
+            signals:
+              analysis
+                .teamA
+                .signals,
 
-    selectedRoles:
-      analysis
-        .teamA
-        .selectedRoles,
-  }}
-  teamB={{
-    id:
-      analysis
-        .teamB
-        .id,
+            selectedRoles:
+              analysis
+                .teamA
+                .selectedRoles,
+          }}
+          teamB={{
+            id:
+              analysis
+                .teamB
+                .id,
 
-    name:
-      analysis
-        .teamB
-        .name,
+            name:
+              analysis
+                .teamB
+                .name,
 
-    players:
-      analysis
-        .teamB
-        .players,
+            players:
+              analysis
+                .teamB
+                .players,
 
-    signals:
-      analysis
-        .teamB
-        .signals,
+            signals:
+              analysis
+                .teamB
+                .signals,
 
-    selectedRoles:
-      analysis
-        .teamB
-        .selectedRoles,
-  }}
-/>
+            selectedRoles:
+              analysis
+                .teamB
+                .selectedRoles,
+          }}
+        />
 
         {/* =================================================
             RESUMEN MATCHUPS
@@ -875,10 +947,11 @@ export default async function TacticaPage() {
           </p>
 
           <p className="mt-2 max-w-3xl text-xs leading-5 text-slate-500">
-            Esta versión todavía no utiliza
-            coordenadas espaciales x/y ni determina
-            automáticamente qué jugador tiene
-            ventaja en el enfrentamiento.
+            Las lecturas automáticas describen la
+            evidencia estadística disponible y el
+            contexto posicional del cruce. No
+            seleccionan un ganador ni predicen el
+            resultado del enfrentamiento.
           </p>
 
           <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -1231,6 +1304,95 @@ export default async function TacticaPage() {
 
                 </div>
 
+                {/* =========================================
+                    LECTURA DEL CRUCE
+                ========================================= */}
+
+                <div className="mt-6 rounded-2xl border border-indigo-200 bg-gradient-to-br from-indigo-50 to-blue-50 p-5">
+
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+
+                    <div>
+
+                      <p className="text-xs font-black uppercase tracking-[0.18em] text-indigo-700">
+                        Lectura del cruce
+                      </p>
+
+                      <h4 className="mt-2 text-base font-black text-slate-950">
+                        {
+                          matchup
+                            .narrative
+                            .headline
+                        }
+                      </h4>
+
+                    </div>
+
+                    <span
+                      className={`w-fit rounded-full border px-3 py-1.5 text-[11px] font-bold ${narrativeStatusClasses(
+                        matchup
+                          .narrative
+                          .status
+                      )}`}
+                    >
+                      {narrativeStatusLabel(
+                        matchup
+                          .narrative
+                          .status
+                      )}
+                    </span>
+
+                  </div>
+
+                  <p className="mt-4 text-sm leading-7 text-slate-700">
+                    {
+                      matchup
+                        .narrative
+                        .text
+                    }
+                  </p>
+
+                  <div className="mt-5 flex flex-wrap gap-2">
+
+                    <span className="rounded-full border border-indigo-100 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-600">
+                      Referencia: últimos 20
+                    </span>
+
+                    <span className="rounded-full border border-indigo-100 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-600">
+                      Cobertura mínima:{" "}
+                      {
+                        matchup
+                          .narrative
+                          .coveragePct ??
+                        "N/D"
+                      }
+                      {
+                        matchup
+                          .narrative
+                          .coveragePct !==
+                        null
+                          ? "%"
+                          : ""
+                      }
+                    </span>
+
+                    <span className="rounded-full border border-indigo-100 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-600">
+                      Calidad de muestra:{" "}
+                      {sampleQualityLabel(
+                        matchup
+                          .narrative
+                          .sampleQuality
+                      )}
+                    </span>
+
+                    <span className="rounded-full border border-indigo-100 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-600">
+                      Sin scoring
+                    </span>
+
+                  </div>
+
+                </div>
+
               </article>
             )
           )}
@@ -1282,7 +1444,7 @@ export default async function TacticaPage() {
 
           </div>
 
-          <div className="mt-5 grid gap-3 md:grid-cols-2">
+          <div className="mt-5 grid gap-3 md:grid-cols-3">
 
             <div className="rounded-2xl border border-blue-100 bg-blue-50 px-5 py-4">
 
@@ -1296,6 +1458,23 @@ export default async function TacticaPage() {
                 partidos. No significan
                 automáticamente que un jugador
                 esté jugando mejor o peor.
+              </p>
+
+            </div>
+
+            <div className="rounded-2xl border border-indigo-100 bg-indigo-50 px-5 py-4">
+
+              <p className="text-xs font-black uppercase tracking-wider text-indigo-700">
+                Lecturas del cruce
+              </p>
+
+              <p className="mt-2 text-sm leading-6 text-slate-600">
+                El texto se genera de forma
+                determinística utilizando las
+                señales disponibles, las tendencias
+                recientes y el tipo de cruce
+                posicional. No utiliza un modelo
+                generativo ni selecciona un ganador.
               </p>
 
             </div>
@@ -1337,7 +1516,7 @@ export default async function TacticaPage() {
               <p className="mt-1 text-sm text-slate-300">
                 Player Engine → Player Signals →
                 Tactical Roles → Squad Selector →
-                Matchup Engine
+                Matchup Engine → Lectura del cruce
               </p>
 
             </div>

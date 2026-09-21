@@ -43,14 +43,6 @@ type TeamPlayers = {
   signals:
     PlayerSignalsResult[];
 
-  /*
-   * Clave:
-   * API-Football external player ID
-   *
-   * Valor:
-   * rol táctico reciente seleccionado
-   * por Squad Selector.
-   */
   selectedRoles:
     Record<
       string,
@@ -334,13 +326,6 @@ function displayPosition({
   providerPosition:
     string | null;
 }) {
-  /*
-   * El rol táctico tiene prioridad.
-   *
-   * Si no tenemos una observación táctica
-   * útil, usamos la posición base del
-   * proveedor.
-   */
   if (
     tacticalRole &&
     tacticalRole !==
@@ -379,9 +364,6 @@ function playerGroup({
     PlayerGroup,
     "all"
   > {
-  /*
-   * Primero utilizamos el rol táctico.
-   */
   if (
     tacticalRole ===
     "goalkeeper"
@@ -422,10 +404,6 @@ function playerGroup({
     return "attackers";
   }
 
-  /*
-   * Fallback:
-   * posición general de API-Football.
-   */
   const normalized =
     normalizeText(
       position
@@ -529,6 +507,73 @@ function sampleQualityClasses(
 }
 
 // =========================================================
+// RESUMEN RECIENTE
+// =========================================================
+
+function recentSummaryStatusLabel(
+  status:
+    string
+) {
+  if (
+    status ===
+    "available"
+  ) {
+    return "Resumen disponible";
+  }
+
+  if (
+    status ===
+    "limited"
+  ) {
+    return "Lectura con cautela";
+  }
+
+  return "Datos insuficientes";
+}
+
+function recentSummaryStatusClasses(
+  status:
+    string
+) {
+  if (
+    status ===
+    "available"
+  ) {
+    return "border-emerald-200 bg-emerald-50 text-emerald-700";
+  }
+
+  if (
+    status ===
+    "limited"
+  ) {
+    return "border-amber-200 bg-amber-50 text-amber-700";
+  }
+
+  return "border-slate-200 bg-slate-100 text-slate-500";
+}
+
+function reliabilityLabel(
+  reliability:
+    string
+) {
+  if (
+    reliability ===
+    "sufficient_coverage"
+  ) {
+    return "Cobertura suficiente";
+  }
+
+  if (
+    reliability ===
+    "low_coverage"
+  ) {
+    return "Cobertura limitada";
+  }
+
+  return "Fiabilidad no disponible";
+}
+
+// =========================================================
 // SIGNALS
 // =========================================================
 
@@ -581,10 +626,6 @@ function preferredSignalKeys({
   position:
     string | null;
 }) {
-  // =======================================================
-  // ROL TÁCTICO
-  // =======================================================
-
   if (
     tacticalRole ===
     "goalkeeper"
@@ -677,10 +718,6 @@ function preferredSignalKeys({
     ];
   }
 
-  // =======================================================
-  // FALLBACK POR POSICIÓN GENERAL
-  // =======================================================
-
   const normalized =
     normalizeText(
       position
@@ -694,6 +731,21 @@ function preferredSignalKeys({
     return [
       "goalkeeping",
       "possession_security",
+      "defensive_activity",
+    ];
+  }
+
+  if (
+    normalized.includes(
+      "left back"
+    ) ||
+    normalized.includes(
+      "right back"
+    )
+  ) {
+    return [
+      "ball_progression",
+      "duel_strength",
       "defensive_activity",
     ];
   }
@@ -718,16 +770,13 @@ function preferredSignalKeys({
 
   if (
     normalized.includes(
-      "left back"
-    ) ||
-    normalized.includes(
-      "right back"
+      "attacking midfield"
     )
   ) {
     return [
+      "creation",
+      "shooting_threat",
       "ball_progression",
-      "duel_strength",
-      "defensive_activity",
     ];
   }
 
@@ -746,18 +795,6 @@ function preferredSignalKeys({
       "ball_progression",
       "creation",
       "possession_security",
-    ];
-  }
-
-  if (
-    normalized.includes(
-      "attacking midfield"
-    )
-  ) {
-    return [
-      "creation",
-      "shooting_threat",
-      "ball_progression",
     ];
   }
 
@@ -875,10 +912,6 @@ function trendClasses(
       ?.trend5Vs20
       .direction;
 
-  /*
-   * ↑ y ↓ solamente describen
-   * cambio estadístico.
-   */
   if (
     direction ===
       "up" ||
@@ -936,384 +969,6 @@ function formatValue(
   }
 
   return `${value}${suffix}`;
-}
-
-// =========================================================
-// RESUMEN DETERMINISTA
-// =========================================================
-
-function naturalList(
-  items:
-    string[]
-) {
-  if (
-    items.length ===
-    0
-  ) {
-    return "";
-  }
-
-  if (
-    items.length ===
-    1
-  ) {
-    return items[0];
-  }
-
-  if (
-    items.length ===
-    2
-  ) {
-    return `${items[0]} y ${items[1]}`;
-  }
-
-  return `${
-    items
-      .slice(
-        0,
-        -1
-      )
-      .join(
-        ", "
-      )
-  } y ${
-    items[
-      items.length -
-      1
-    ]
-  }`;
-}
-
-function capitalize(
-  value:
-    string
-) {
-  if (!value) {
-    return value;
-  }
-
-  return (
-    value
-      .charAt(
-        0
-      )
-      .toUpperCase() +
-    value.slice(
-      1
-    )
-  );
-}
-
-function summaryMetricName(
-  key:
-    string
-) {
-  const labels:
-    Record<
-      string,
-      string
-    > = {
-      shooting_threat:
-        "actividad de tiro",
-
-      creation:
-        "creación",
-
-      ball_progression:
-        "progresión",
-
-      possession_security:
-        "seguridad en posesión",
-
-      dribbling:
-        "regate",
-
-      duel_strength:
-        "porcentaje de duelos ganados",
-
-      defensive_activity:
-        "actividad defensiva",
-
-      discipline:
-        "disciplina",
-
-      goalkeeping:
-        "actividad en portería",
-    };
-
-  return (
-    labels[
-      key
-    ] ??
-    key
-  );
-}
-
-function risingMetricPhrase(
-  key:
-    string
-) {
-  const phrases:
-    Record<
-      string,
-      string
-    > = {
-      shooting_threat:
-        "mayor actividad de tiro",
-
-      creation:
-        "mayor creación",
-
-      ball_progression:
-        "mayor progresión",
-
-      possession_security:
-        "mayor seguridad en posesión",
-
-      dribbling:
-        "más regates exitosos",
-
-      duel_strength:
-        "mayor porcentaje de duelos ganados",
-
-      defensive_activity:
-        "mayor actividad defensiva",
-
-      discipline:
-        "mayor registro disciplinario",
-
-      goalkeeping:
-        "mayor actividad en portería",
-    };
-
-  return (
-    phrases[
-      key
-    ] ??
-    `mayor ${summaryMetricName(
-      key
-    )}`
-  );
-}
-
-function playerSummary(
-  result:
-    PlayerSignalsResult,
-  tacticalRole:
-    TacticalRole | null,
-  position:
-    string | null
-) {
-  const keys =
-    preferredSignalKeys({
-      tacticalRole,
-      position,
-    });
-
-  const states =
-    keys
-      .map(
-        key => ({
-          key,
-
-          signal:
-            primarySignal(
-              result,
-              key
-            ),
-        })
-      )
-      .filter(
-        item =>
-          item.signal !==
-          null
-      );
-
-  const rising =
-    states.filter(
-      item =>
-        item.signal
-          ?.trend5Vs20
-          .direction ===
-        "up"
-    );
-
-  const falling =
-    states.filter(
-      item =>
-        item.signal
-          ?.trend5Vs20
-          .direction ===
-        "down"
-    );
-
-  const stable =
-    states.filter(
-      item =>
-        item.signal
-          ?.trend5Vs20
-          .direction ===
-        "stable"
-    );
-
-  const risingPhrases =
-    rising
-      .slice(
-        0,
-        2
-      )
-      .map(
-        item =>
-          risingMetricPhrase(
-            item.key
-          )
-      );
-
-  const fallingNames =
-    falling
-      .slice(
-        0,
-        2
-      )
-      .map(
-        item =>
-          summaryMetricName(
-            item.key
-          )
-      );
-
-  const stableNames =
-    stable
-      .slice(
-        0,
-        2
-      )
-      .map(
-        item =>
-          summaryMetricName(
-            item.key
-          )
-      );
-
-  if (
-    risingPhrases.length >
-      0 &&
-    fallingNames.length >
-      0
-  ) {
-    return `${
-      capitalize(
-        naturalList(
-          risingPhrases
-        )
-      )
-    } recientemente; ${
-      naturalList(
-        fallingNames
-      )
-    } por debajo de la ventana de 20 partidos.`;
-  }
-
-  if (
-    fallingNames.length >
-      0 &&
-    stableNames.length >
-      0
-  ) {
-    const stableText =
-      stableNames.length ===
-      1
-        ? `${naturalList(
-            stableNames
-          )} estable`
-        : `${naturalList(
-            stableNames
-          )} estables`;
-
-    return `${
-      capitalize(
-        naturalList(
-          fallingNames
-        )
-      )
-    } por debajo de la ventana de 20 partidos; ${stableText}.`;
-  }
-
-  if (
-    risingPhrases.length >
-      0 &&
-    stableNames.length >
-      0
-  ) {
-    const stableText =
-      stableNames.length ===
-      1
-        ? `${naturalList(
-            stableNames
-          )} estable`
-        : `${naturalList(
-            stableNames
-          )} estables`;
-
-    return `${
-      capitalize(
-        naturalList(
-          risingPhrases
-        )
-      )
-    } recientemente; ${stableText}.`;
-  }
-
-  if (
-    risingPhrases.length >
-    0
-  ) {
-    return `${
-      capitalize(
-        naturalList(
-          risingPhrases
-        )
-      )
-    } en la ventana reciente.`;
-  }
-
-  if (
-    fallingNames.length >
-    0
-  ) {
-    return `${
-      capitalize(
-        naturalList(
-          fallingNames
-        )
-      )
-    } ${
-      fallingNames.length ===
-      1
-        ? "muestra"
-        : "muestran"
-    } menor nivel reciente respecto de la ventana de 20 partidos.`;
-  }
-
-  if (
-    stableNames.length >
-    0
-  ) {
-    return `${
-      capitalize(
-        naturalList(
-          stableNames
-        )
-      )
-    } ${
-      stableNames.length ===
-      1
-        ? "se mantiene relativamente estable"
-        : "se mantienen relativamente estables"
-    }.`;
-  }
-
-  return "No hay suficientes datos recientes para definir una tendencia clara.";
 }
 
 // =========================================================
@@ -1474,9 +1129,10 @@ export default function PlayersPanel({
           <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
             Señales principales, actividad
             reciente, rol táctico observado y
-            calidad de muestra. Abre un jugador
-            cuando necesites revisar sus ventanas
-            completas.
+            calidad de muestra. Cada jugador
+            incluye una lectura reciente construida
+            automáticamente desde sus ventanas de
+            5, 10 y 20 partidos.
           </p>
 
           <p className="mt-2 text-xs text-slate-500">
@@ -1670,6 +1326,10 @@ export default function PlayersPanel({
                   3
                 );
 
+            const recentSummary =
+              result
+                .recentSummary;
+
             return (
               <article
                 key={
@@ -1812,23 +1472,69 @@ export default function PlayersPanel({
 
                 </div>
 
-                {/* RESUMEN */}
+                {/* =================================================
+                    RESUMEN RECIENTE
+                ================================================= */}
 
-                <div className="mt-5 border-t border-slate-200 pt-4">
+                <div className="mt-5 border-t border-slate-200 pt-5">
 
-                  <p className="text-xs font-black uppercase tracking-wider text-blue-600">
-                    Resumen reciente
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+
+                    <p className="text-xs font-black uppercase tracking-[0.16em] text-blue-600">
+                      Resumen reciente
+                    </p>
+
+                    <span
+                      className={`w-fit rounded-full border px-2.5 py-1 text-[10px] font-bold ${recentSummaryStatusClasses(
+                        recentSummary
+                          .status
+                      )}`}
+                    >
+                      {recentSummaryStatusLabel(
+                        recentSummary
+                          .status
+                      )}
+                    </span>
+
+                  </div>
+
+                  <p className="mt-3 text-sm leading-6 text-slate-700">
+                    {
+                      recentSummary
+                        .text
+                    }
                   </p>
 
-                  <p className="mt-2 text-sm leading-6 text-slate-700">
-                    {playerSummary(
-                      result,
-                      tacticalRole,
-                      player
-                        .player
-                        .position
-                    )}
-                  </p>
+                  <div className="mt-4 flex flex-wrap gap-2">
+
+                    <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10px] font-semibold text-slate-600">
+                      Referencia: últimos 20
+                    </span>
+
+                    <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10px] font-semibold text-slate-600">
+                      Cobertura:{" "}
+                      {
+                        recentSummary
+                          .coveragePct ??
+                        "N/D"
+                      }
+                      {
+                        recentSummary
+                          .coveragePct !==
+                        null
+                          ? "%"
+                          : ""
+                      }
+                    </span>
+
+                    <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10px] font-semibold text-slate-600">
+                      {sampleQualityLabel(
+                        recentSummary
+                          .sampleQuality
+                      )}
+                    </span>
+
+                  </div>
 
                 </div>
 
@@ -2043,6 +1749,10 @@ function PlayerDetail({
           null
       );
 
+  const recentSummary =
+    signals
+      .recentSummary;
+
   return (
     <div className="mt-6 border-t border-slate-200 pt-6">
 
@@ -2217,6 +1927,86 @@ function PlayerDetail({
         </table>
 
       </div>
+
+      {/* ===================================================
+          EVIDENCIA DEL RESUMEN
+      =================================================== */}
+
+      {recentSummary
+        .highlights
+        .length >
+        0 && (
+        <div className="mt-6 rounded-2xl border border-blue-100 bg-blue-50/50 p-5">
+
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+
+            <div>
+
+              <p className="text-xs font-black uppercase tracking-[0.16em] text-blue-700">
+                Evidencia del resumen
+              </p>
+
+              <p className="mt-1 text-xs text-slate-500">
+                Señales utilizadas para
+                construir la lectura reciente.
+              </p>
+
+            </div>
+
+            <span
+              className={`w-fit rounded-full border px-3 py-1.5 text-[11px] font-bold ${recentSummaryStatusClasses(
+                recentSummary
+                  .status
+              )}`}
+            >
+              {reliabilityLabel(
+                recentSummary
+                  .reliability
+              )}
+            </span>
+
+          </div>
+
+          <div className="mt-4 grid gap-3 md:grid-cols-3">
+
+            {recentSummary
+              .highlights
+              .map(
+                highlight => (
+                  <div
+                    key={`${highlight.signalKey}:${highlight.metric}`}
+                    className="rounded-xl border border-blue-100 bg-white p-4"
+                  >
+
+                    <p className="text-xs font-black uppercase tracking-wider text-blue-600">
+                      {
+                        highlight
+                          .signalLabel
+                      }
+                    </p>
+
+                    <p className="mt-2 text-sm font-bold text-slate-950">
+                      {
+                        highlight
+                          .metricLabel
+                      }
+                    </p>
+
+                    <p className="mt-2 text-xs leading-5 text-slate-600">
+                      {
+                        highlight
+                          .text
+                      }
+                    </p>
+
+                  </div>
+                )
+              )}
+
+          </div>
+
+        </div>
+      )}
 
       {/* MINUTOS */}
 

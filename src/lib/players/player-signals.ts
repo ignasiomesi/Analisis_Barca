@@ -5,10 +5,15 @@ import type {
   PlayerWindow,
   Reliability,
   SampleQuality,
+  TrendDirection,
 } from "./player-engine";
 
 export const PLAYER_SIGNALS_VERSION =
   "player-signals-v1";
+
+// =========================================================
+// SIGNALS
+// =========================================================
 
 export type PlayerSignalKey =
   | "shooting_threat"
@@ -87,6 +92,79 @@ export type PlayerSignal = {
     PlayerSignalConfidence;
 };
 
+// =========================================================
+// RESUMEN RECIENTE
+// =========================================================
+
+export type PlayerRecentSummaryStatus =
+  | "available"
+  | "limited"
+  | "unavailable";
+
+export type PlayerRecentSummaryWindow =
+  | "last5"
+  | "last10"
+  | "last20";
+
+export type PlayerRecentSummaryHighlight = {
+  signalKey: PlayerSignalKey;
+
+  signalLabel: string;
+
+  metric: MetricKey;
+
+  metricLabel: string;
+
+  unit: PlayerSignalUnit;
+
+  window:
+    PlayerRecentSummaryWindow;
+
+  recentValue:
+    number;
+
+  referenceValue:
+    number | null;
+
+  trend:
+    TrendDirection;
+
+  text: string;
+};
+
+export type PlayerRecentSummary = {
+  status:
+    PlayerRecentSummaryStatus;
+
+  text: string;
+
+  highlights:
+    PlayerRecentSummaryHighlight[];
+
+  coveragePct:
+    number | null;
+
+  sampleQuality:
+    SampleQuality;
+
+  reliability:
+    Reliability;
+
+  methodology: {
+    reference:
+      "last20";
+
+    maximumHighlights:
+      3;
+
+    scoring:
+      "none";
+
+    interpretation:
+      string;
+  };
+};
+
 export type PlayerSignalsResult = {
   version: string;
 
@@ -99,6 +177,9 @@ export type PlayerSignalsResult = {
   };
 
   signals: PlayerSignal[];
+
+  recentSummary:
+    PlayerRecentSummary;
 
   methodology: {
     scoring:
@@ -324,7 +405,7 @@ const METRIC_INFO:
       unit:
         "per90",
     },
-};
+  };
 
 // =========================================================
 // DEFINICIÓN DE SEÑALES
@@ -889,6 +970,785 @@ function buildSignal(
 }
 
 // =========================================================
+// ORDEN CONSERVADOR DE SAMPLE QUALITY
+// =========================================================
+
+const SAMPLE_QUALITY_ORDER:
+  Record<
+    SampleQuality,
+    number
+  > = {
+    unavailable: 0,
+    very_low: 1,
+    low: 2,
+    moderate: 3,
+    strong: 4,
+  };
+
+// =========================================================
+// PRIORIDAD DE SEÑALES PARA RESUMEN
+// =========================================================
+
+const FIELD_PLAYER_SUMMARY_PRIORITY:
+  PlayerSignalKey[] = [
+    "shooting_threat",
+    "creation",
+    "dribbling",
+    "ball_progression",
+    "duel_strength",
+    "defensive_activity",
+    "possession_security",
+    "discipline",
+  ];
+
+const GOALKEEPER_SUMMARY_PRIORITY:
+  PlayerSignalKey[] = [
+    "goalkeeping",
+    "possession_security",
+    "ball_progression",
+    "duel_strength",
+    "discipline",
+  ];
+
+// =========================================================
+// FORMATO DE VALORES
+// =========================================================
+
+function roundValue(
+  value: number,
+  decimals:
+    number
+) {
+  const factor =
+    10 **
+    decimals;
+
+  return (
+    Math.round(
+      value *
+      factor
+    ) /
+    factor
+  );
+}
+
+function formatMetricValue(
+  value: number,
+  unit:
+    PlayerSignalUnit
+) {
+  if (
+    unit ===
+    "percentage"
+  ) {
+    return `${roundValue(
+      value,
+      1
+    )}%`;
+  }
+
+  if (
+    unit ===
+    "rating"
+  ) {
+    return String(
+      roundValue(
+        value,
+        2
+      )
+    );
+  }
+
+  return String(
+    roundValue(
+      value,
+      2
+    )
+  );
+}
+
+// =========================================================
+// VENTANA RECIENTE DISPONIBLE
+// =========================================================
+
+function chooseRecentWindow(
+  snapshot:
+    SignalMetricSnapshot
+): {
+  window:
+    PlayerRecentSummaryWindow;
+
+  metric:
+    PlayerMetric;
+
+  trend:
+    PlayerTrend;
+} | null {
+  if (
+    snapshot
+      .last5
+      .value !==
+    null
+  ) {
+    return {
+      window:
+        "last5",
+
+      metric:
+        snapshot
+          .last5,
+
+      trend:
+        snapshot
+          .trend5Vs20,
+    };
+  }
+
+  if (
+    snapshot
+      .last10
+      .value !==
+    null
+  ) {
+    return {
+      window:
+        "last10",
+
+      metric:
+        snapshot
+          .last10,
+
+      trend:
+        snapshot
+          .trend10Vs20,
+    };
+  }
+
+  if (
+    snapshot
+      .last20
+      .value !==
+    null
+  ) {
+    return {
+      window:
+        "last20",
+
+      metric:
+        snapshot
+          .last20,
+
+      trend:
+        unavailableTrend(),
+    };
+  }
+
+  return null;
+}
+
+// =========================================================
+// TEXTO DE TENDENCIA
+// =========================================================
+
+function trendText({
+  trend,
+  window,
+}: {
+  trend:
+    TrendDirection;
+
+  window:
+    PlayerRecentSummaryWindow;
+}) {
+  if (
+    window ===
+    "last20"
+  ) {
+    return (
+      "en su referencia de 20 partidos"
+    );
+  }
+
+  if (
+    trend ===
+    "up"
+  ) {
+    return (
+      "por encima de su referencia de 20 partidos"
+    );
+  }
+
+  if (
+    trend ===
+    "down"
+  ) {
+    return (
+      "por debajo de su referencia de 20 partidos"
+    );
+  }
+
+  if (
+    trend ===
+    "stable"
+  ) {
+    return (
+      "estable respecto de su referencia de 20 partidos"
+    );
+  }
+
+  return (
+    "sin una tendencia comparable disponible"
+  );
+}
+
+// =========================================================
+// ETIQUETA DE VENTANA
+// =========================================================
+
+function windowLabel(
+  window:
+    PlayerRecentSummaryWindow
+) {
+  if (
+    window ===
+    "last5"
+  ) {
+    return (
+      "últimos 5"
+    );
+  }
+
+  if (
+    window ===
+    "last10"
+  ) {
+    return (
+      "últimos 10"
+    );
+  }
+
+  return (
+    "últimos 20"
+  );
+}
+
+// =========================================================
+// TEXTO DE UNA SEÑAL
+// =========================================================
+
+function buildHighlight(
+  signal:
+    PlayerSignal
+):
+  PlayerRecentSummaryHighlight | null {
+  const primary =
+    signal.primary;
+
+  if (
+    !primary ||
+    (
+      signal.status !==
+        "available" &&
+      signal.status !==
+        "partial"
+    )
+  ) {
+    return null;
+  }
+
+  if (
+    primary
+      .last20
+      .value ===
+    null
+  ) {
+    return null;
+  }
+
+  const recent =
+    chooseRecentWindow(
+      primary
+    );
+
+  if (
+    !recent ||
+    recent
+      .metric
+      .value ===
+      null
+  ) {
+    return null;
+  }
+
+  const recentValue =
+    recent
+      .metric
+      .value;
+
+  const referenceValue =
+    primary
+      .last20
+      .value;
+
+  const recentFormatted =
+    formatMetricValue(
+      recentValue,
+      primary.unit
+    );
+
+  const referenceFormatted =
+    formatMetricValue(
+      referenceValue,
+      primary.unit
+    );
+
+  const metricName =
+    primary.label
+      .charAt(0)
+      .toLowerCase() +
+    primary.label.slice(
+      1
+    );
+
+  let text =
+    `${signal.label}: ${metricName} de ${recentFormatted}`;
+
+  if (
+    primary.unit ===
+    "per90"
+  ) {
+    text +=
+      " por 90";
+  }
+
+  if (
+    recent.window ===
+    "last20"
+  ) {
+    text +=
+      " en la ventana de 20 partidos.";
+  } else {
+    text +=
+      ` en sus ${windowLabel(
+        recent.window
+      )}, ${trendText({
+        trend:
+          recent
+            .trend
+            .direction,
+
+        window:
+          recent.window,
+      })}`;
+
+    if (
+      recent
+        .trend
+        .direction !==
+      "unavailable"
+    ) {
+      text +=
+        ` (${referenceFormatted}`;
+
+      if (
+        primary.unit ===
+        "percentage"
+      ) {
+        text +=
+          " en 20";
+      } else if (
+        primary.unit ===
+        "per90"
+      ) {
+        text +=
+          " por 90 en 20";
+      } else {
+        text +=
+          " en 20";
+      }
+
+      text +=
+        ").";
+    } else {
+      text +=
+        ".";
+    }
+  }
+
+  return {
+    signalKey:
+      signal.key,
+
+    signalLabel:
+      signal.label,
+
+    metric:
+      primary.metric,
+
+    metricLabel:
+      primary.label,
+
+    unit:
+      primary.unit,
+
+    window:
+      recent.window,
+
+    recentValue,
+
+    referenceValue,
+
+    trend:
+      recent
+        .trend
+        .direction,
+
+    text,
+  };
+}
+
+// =========================================================
+// SAMPLE QUALITY CONSERVADORA
+// =========================================================
+
+function minimumSampleQuality(
+  signals:
+    PlayerSignal[]
+):
+  SampleQuality {
+  const available =
+    signals.filter(
+      signal =>
+        signal.status ===
+          "available" ||
+        signal.status ===
+          "partial"
+    );
+
+  if (
+    available.length ===
+    0
+  ) {
+    return (
+      "unavailable"
+    );
+  }
+
+  let result:
+    SampleQuality =
+      "strong";
+
+  for (
+    const signal
+    of available
+  ) {
+    if (
+      SAMPLE_QUALITY_ORDER[
+        signal
+          .confidence
+          .sampleQuality
+      ] <
+      SAMPLE_QUALITY_ORDER[
+        result
+      ]
+    ) {
+      result =
+        signal
+          .confidence
+          .sampleQuality;
+    }
+  }
+
+  return result;
+}
+
+// =========================================================
+// COBERTURA CONSERVADORA
+// =========================================================
+
+function minimumCoverage(
+  signals:
+    PlayerSignal[]
+) {
+  const values =
+    signals
+      .map(
+        signal =>
+          signal
+            .confidence
+            .minimumCoveragePct
+      )
+      .filter(
+        (
+          value
+        ): value is number =>
+          value !==
+          null
+      );
+
+  if (
+    values.length ===
+    0
+  ) {
+    return null;
+  }
+
+  return Math.min(
+    ...values
+  );
+}
+
+// =========================================================
+// RELIABILITY CONSERVADORA
+// =========================================================
+
+function minimumReliability(
+  signals:
+    PlayerSignal[]
+):
+  Reliability {
+  if (
+    signals.length ===
+    0
+  ) {
+    return (
+      "unavailable"
+    );
+  }
+
+  if (
+    signals.some(
+      signal =>
+        signal
+          .confidence
+          .reliability ===
+        "low_coverage"
+    )
+  ) {
+    return (
+      "low_coverage"
+    );
+  }
+
+  if (
+    signals.every(
+      signal =>
+        signal
+          .confidence
+          .reliability ===
+        "sufficient_coverage"
+    )
+  ) {
+    return (
+      "sufficient_coverage"
+    );
+  }
+
+  return (
+    "unavailable"
+  );
+}
+
+// =========================================================
+// RESUMEN RECIENTE
+// =========================================================
+
+export function buildPlayerRecentSummary(
+  player:
+    PlayerSignalsResult["player"],
+  signals:
+    PlayerSignal[]
+):
+  PlayerRecentSummary {
+  const goalkeeper =
+    signals.some(
+      signal =>
+        signal.key ===
+          "goalkeeping" &&
+        signal.applicable
+    );
+
+  const priority =
+    goalkeeper
+      ? GOALKEEPER_SUMMARY_PRIORITY
+      : FIELD_PLAYER_SUMMARY_PRIORITY;
+
+  const signalByKey =
+    new Map<
+      PlayerSignalKey,
+      PlayerSignal
+    >(
+      signals.map(
+        signal => [
+          signal.key,
+          signal,
+        ]
+      )
+    );
+
+  const selectedSignals:
+    PlayerSignal[] =
+    [];
+
+  const highlights:
+    PlayerRecentSummaryHighlight[] =
+    [];
+
+  for (
+    const key
+    of priority
+  ) {
+    const signal =
+      signalByKey.get(
+        key
+      );
+
+    if (!signal) {
+      continue;
+    }
+
+    const highlight =
+      buildHighlight(
+        signal
+      );
+
+    if (!highlight) {
+      continue;
+    }
+
+    selectedSignals.push(
+      signal
+    );
+
+    highlights.push(
+      highlight
+    );
+
+    if (
+      highlights.length >=
+      3
+    ) {
+      break;
+    }
+  }
+
+  if (
+    highlights.length ===
+    0
+  ) {
+    return {
+      status:
+        "unavailable",
+
+      text:
+        `No hay suficiente información reciente para construir un resumen estadístico de ${player.name}.`,
+
+      highlights: [],
+
+      coveragePct:
+        null,
+
+      sampleQuality:
+        "unavailable",
+
+      reliability:
+        "unavailable",
+
+      methodology: {
+        reference:
+          "last20",
+
+        maximumHighlights:
+          3,
+
+        scoring:
+          "none",
+
+        interpretation:
+          "El resumen describe métricas recientes disponibles y no asigna notas ni determina si el jugador está jugando bien o mal.",
+      },
+    };
+  }
+
+  const coveragePct =
+    minimumCoverage(
+      selectedSignals
+    );
+
+  const sampleQuality =
+    minimumSampleQuality(
+      selectedSignals
+    );
+
+  const reliability =
+    minimumReliability(
+      selectedSignals
+    );
+
+  const sampleGood =
+    SAMPLE_QUALITY_ORDER[
+      sampleQuality
+    ] >=
+    SAMPLE_QUALITY_ORDER[
+      "moderate"
+    ];
+
+  const status:
+    PlayerRecentSummaryStatus =
+    reliability ===
+      "sufficient_coverage" &&
+    sampleGood
+      ? "available"
+      : "limited";
+
+  let text =
+    highlights
+      .map(
+        item =>
+          item.text
+      )
+      .join(
+        " "
+      );
+
+  if (
+    status ===
+    "limited"
+  ) {
+    text +=
+      " La cobertura o la calidad de muestra es limitada, por lo que la lectura debe interpretarse con cautela.";
+  }
+
+  return {
+    status,
+
+    text,
+
+    highlights,
+
+    coveragePct,
+
+    sampleQuality,
+
+    reliability,
+
+    methodology: {
+      reference:
+        "last20",
+
+      maximumHighlights:
+        3,
+
+      scoring:
+        "none",
+
+      interpretation:
+        "El resumen compara métricas recientes con la referencia de 20 partidos cuando existe cobertura suficiente. Las tendencias describen movimiento estadístico y no constituyen una valoración global del jugador.",
+    },
+  };
+}
+
+// =========================================================
 // API PÚBLICA
 // =========================================================
 
@@ -896,28 +1756,39 @@ export function buildPlayerSignals(
   player:
     PlayerAnalysis
 ): PlayerSignalsResult {
+  const signals =
+    SIGNAL_DEFINITIONS.map(
+      definition =>
+        buildSignal(
+          player,
+          definition
+        )
+    );
+
+  const playerInfo = {
+    id:
+      player.player.id,
+
+    name:
+      player.player.name,
+
+    position:
+      player.player.position,
+  };
+
   return {
     version:
       PLAYER_SIGNALS_VERSION,
 
-    player: {
-      id:
-        player.player.id,
+    player:
+      playerInfo,
 
-      name:
-        player.player.name,
+    signals,
 
-      position:
-        player.player.position,
-    },
-
-    signals:
-      SIGNAL_DEFINITIONS.map(
-        definition =>
-          buildSignal(
-            player,
-            definition
-          )
+    recentSummary:
+      buildPlayerRecentSummary(
+        playerInfo,
+        signals
       ),
 
     methodology: {
