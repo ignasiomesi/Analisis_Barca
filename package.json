@@ -13,8 +13,10 @@
     "test:analysis": "node --test scripts/tests/goal-api.test.mjs",
     "test:statistics": "node --experimental-strip-types --test scripts/tests/statistical-engine.test.mjs",
     "test:simulation": "node --experimental-strip-types --test scripts/tests/match-simulator.test.mjs",
+    "test:snapshot-safety": "node --test scripts/tests/analysis-snapshot-helpers.test.mjs",
+    "test:current-simulations": "node --conditions=react-server --import tsx --test scripts/tests/current-simulation-runtime.test.mjs",
     "analyze:statistics": "node --experimental-strip-types scripts/run-statistical-engine.mjs",
-    "snapshot:analysis": "node --experimental-strip-types scripts/save-analysis-snapshot.mjs",
+    "snapshot:analysis": "node --conditions=react-server --import tsx scripts/save-analysis-snapshot.mjs",
     "probe:players": "node scripts/probe-sportmonks-player-stats.mjs",
     "check:sportmonks": "node scripts/check-sportmonks-access.mjs",
     "import:sportmonks-players": "node scripts/import-sportmonks-player-fixture.mjs",
@@ -43,7 +45,9 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.3.5",
+    "server-only": "^0.0.1",
     "tailwindcss": "^4",
+    "tsx": "^4.23.15",
     "typescript": "^5"
   }
 }

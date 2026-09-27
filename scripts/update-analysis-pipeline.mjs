@@ -116,6 +116,8 @@ function outputHasPendingWarnings(
     /partido\(s\) quedaron pendientes/i,
 
     /lineup\(s\) quedaron pendientes/i,
+
+    /Modelos pendientes|Pendiente (simulation|dixon|recency|historical)/i,
   ];
 
   return warningPatterns.some(
@@ -439,6 +441,41 @@ function main() {
     })
   );
 
+  /*
+   * PASO 4
+   *
+   * Guarda los modelos actuales después de actualizar
+   * estadísticas, jugadores y alineaciones.
+   */
+  const snapshotArgs = [
+    "--conditions=react-server",
+
+    "--import",
+
+    "tsx",
+
+    "scripts/save-analysis-snapshot.mjs",
+  ];
+
+  if (!WRITE) {
+    snapshotArgs.push(
+      "--preview"
+    );
+  }
+
+  stepResults.push(
+    runStep({
+      number:
+        4,
+
+      title:
+        "PRE-MATCH MODEL SNAPSHOTS",
+
+      args:
+        snapshotArgs,
+    })
+  );
+
   // =======================================================
   // RESULTADO GLOBAL
   // =======================================================
@@ -483,11 +520,11 @@ function main() {
 
   if (!WRITE) {
     console.log(
-      "No se solicitaron escrituras del Player Window ni del Lineup Window."
+      "Preview: Analysis, Player, Lineup y snapshots no solicitaron escrituras en Supabase."
     );
 
     console.log(
-      "Analysis Window se ejecutó utilizando --preview."
+      "Analysis Window se ejecutó utilizando --preview y el guardado de snapshots se ejecutó sin escritura."
     );
   } else if (
     hasWarnings
