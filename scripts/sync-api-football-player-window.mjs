@@ -314,6 +314,22 @@ async function loadAnalysisMembership() {
 // HELPERS
 // =========================================================
 
+class HistoricalPlanAccessError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = "HistoricalPlanAccessError";
+  }
+}
+
+function isCompletedHistoricalMatch(match) {
+  const finished = new Set([
+    "FINISHED", "AFTER_ET", "AFTER_PEN", "FT", "AET", "PEN",
+  ]);
+  return finished.has(String(match.match?.estado ?? "").toUpperCase()) &&
+    /^\d{4}-\d{2}-\d{2}$/.test(match.date) &&
+    match.date < new Date().toISOString().slice(0, 10);
+}
+
 class MatchPendingError extends Error {
   constructor(
     message,
@@ -871,12 +887,27 @@ async function apiFootballGet(
     );
   }
 
+  if (!body || !Array.isArray(body.response) ||
+      !body.errors || typeof body.errors !== "object") {
+    throw new Error("API-Football: respuesta con formato inválido");
+  }
+
   if (
     body?.errors &&
     Object.keys(
       body.errors
     ).length > 0
   ) {
+    const errors = body.errors;
+    if (
+      !Array.isArray(errors) &&
+      Object.keys(errors).length === 1 &&
+      typeof errors.plan === "string" &&
+      /^Free plans do not have access to this date, try from \d{4}-\d{2}-\d{2} to \d{4}-\d{2}-\d{2}\.?$/i.test(errors.plan.trim())
+    ) {
+      throw new HistoricalPlanAccessError(errors.plan);
+    }
+
     throw new Error(
       `API-Football: ${JSON.stringify(
         body.errors
@@ -2109,6 +2140,26 @@ async function prepareMatchSafely(
         null,
     };
   } catch (error) {
+    if (error instanceof HistoricalPlanAccessError &&
+        isCompletedHistoricalMatch(match)) {
+      const reason = "API-Football Free no permite consultar esa fecha.";
+      console.warn(`HISTÓRICO OMITIDO · ${reason}`);
+      return {
+        match,
+        cached: false,
+        pending: true,
+        historicalSkipped: true,
+        pendingCode: "historical_plan_access",
+        pendingReason: reason,
+        apiFootballId: null,
+        tsdbEventId: null,
+        players: [],
+      };
+    }
+    if (error.code === "api_quota_exhausted" ||
+        !isCompletedHistoricalMatch(match)) {
+      throw error;
+    }
     if (
       !(
         error instanceof
@@ -2723,7 +2774,9 @@ async function main() {
               ? item.pendingCode ===
                   "api_quota_exhausted"
                 ? "CUOTA ⚠️"
-                : "PENDIENTE ⚠️"
+                : item.historicalSkipped
+                  ? "HISTÓRICO OMITIDO ⚠️"
+                  : "PENDIENTE ⚠️"
               : "RESUELTO ✅",
 
         apiFootball:
