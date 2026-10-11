@@ -1,6 +1,7 @@
 import type { Match, SeasonGroup } from "@/types/football";
 import { MOCK_SEASONS } from "@/lib/mock-data";
 import { supabase } from "@/lib/supabase";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 const API_BASE_URL = process.env.FOOTBALL_API_BASE_URL ?? "https://www.thesportsdb.com/api/v1/json/3";
 
@@ -221,19 +222,19 @@ function mapSupabaseMatch(
   };
 }
 
-async function fetchMatchEnrichment(matchId: number): Promise<MatchEnrichment | undefined> {
-  if (!supabase) {
+async function fetchMatchEnrichment(matchId: number, db = supabase): Promise<MatchEnrichment | undefined> {
+  if (!db) {
     return undefined;
   }
 
   const [eventsResult, statisticsResult] = await Promise.all([
-    supabase
+    db
       .from("eventos_partido")
       .select("tipo, minuto, minuto_extra, equipo_id, jugador, asistente, detalle")
       .eq("partido_id", matchId)
       .order("minuto", { ascending: true })
       .order("minuto_extra", { ascending: true }),
-    supabase
+    db
       .from("estadisticas_partido")
       .select("corners_local, corners_visitante, posesion_local, posesion_visitante, tiros_local, tiros_visitante, tiros_arco_local, tiros_arco_visitante, faltas_local, faltas_visitante, offsides_local, offsides_visitante, amarillas_local, amarillas_visitante, rojas_local, rojas_visitante")
       .eq("partido_id", matchId)
@@ -341,8 +342,49 @@ export async function getSeasonData(): Promise<SeasonGroup[]> {
   );
 }
 
-export async function getMatchById(matchId: string): Promise<Match | undefined> {
-  const seasons = await getSeasonData();
+async function fetchSupabaseMatchById(matchId: number, db: SupabaseClient): Promise<Match | undefined> {
+  const { data: match, error } = await db.from("partidos")
+    .select("id, temporada_id, competicion_id, equipo_local_id, equipo_visitante_id, fecha, jornada, fase, goles_local, goles_visitante, estado, estadio, arbitro")
+    .eq("id", matchId).maybeSingle();
+  if (error) throw new Error(`Lectura del partido ${matchId}: ${error.message}`);
+  if (!match) return undefined;
+
+  const [season, competition, teams, enrichment] = await Promise.all([
+    db.from("temporadas").select("id, nombre").eq("id", match.temporada_id).maybeSingle(),
+    db.from("competiciones").select("id, nombre").eq("id", match.competicion_id).maybeSingle(),
+    db.from("equipos").select("id, nombre, pais, escudo_url").in("id", [match.equipo_local_id, match.equipo_visitante_id]),
+    fetchMatchEnrichment(matchId, db),
+  ]);
+  for (const result of [season, competition, teams]) {
+    if (result.error) throw new Error(`Lectura del contexto del partido ${matchId}: ${result.error.message}`);
+  }
+  return mapSupabaseMatch(
+    match,
+    season.data ?? { id: match.temporada_id, nombre: "No disponible" },
+    competition.data ?? { id: match.competicion_id, nombre: "No disponible" },
+    new Map((teams.data ?? []).map((team: SupabaseTeam) => [team.id, team])),
+    enrichment,
+  );
+}
+
+export async function getMatchById(
+  matchId: string,
+  { db = supabase, loadSeasons = getSeasonData }: { db?: SupabaseClient | null; loadSeasons?: () => Promise<SeasonGroup[]> } = {},
+): Promise<Match | undefined> {
+  const internalId = /^(?:supabase-)?(\d+)$/.exec(matchId)?.[1];
+  if (internalId) {
+    const numericId = Number(internalId);
+    if (!Number.isSafeInteger(numericId) || numericId < 1) return undefined;
+    if (db) {
+      const match = await fetchSupabaseMatchById(numericId, db);
+      if (match) return match;
+    }
+    // An explicit Supabase ID cannot refer to a mock/API match.
+    if (matchId.startsWith("supabase-")) return undefined;
+  } else if (matchId.startsWith("supabase-")) {
+    return undefined;
+  }
+  const seasons = await loadSeasons();
 
   for (const season of seasons) {
     for (const competition of season.competitions) {
