@@ -118,6 +118,7 @@ function outputHasPendingWarnings(
     /lineup\(s\) quedaron pendientes/i,
 
     /Modelos pendientes|Pendiente (simulation|dixon|recency|historical)/i,
+    /Snapshots incompletos:\s*[1-9]\d*/i,
   ];
 
   return warningPatterns.some(
@@ -476,6 +477,19 @@ function main() {
     })
   );
 
+  // PASO 5: guardar solamente en WRITE; en PREVIEW enumerar sin escrituras.
+  stepResults.push(
+    runStep({
+      number: 5,
+      title: "POST-MATCH VALIDATION",
+      args: [
+        "scripts/save-postmatch-validation.mjs",
+        "--all",
+        WRITE ? "--write" : "--preview",
+      ],
+    })
+  );
+
   // =======================================================
   // RESULTADO GLOBAL
   // =======================================================
@@ -520,7 +534,7 @@ function main() {
 
   if (!WRITE) {
     console.log(
-      "Preview: Analysis, Player, Lineup y snapshots no solicitaron escrituras en Supabase."
+      "Preview: Analysis, Player, Lineup, snapshots y validación postpartido no solicitaron escrituras en Supabase."
     );
 
     console.log(
@@ -530,11 +544,11 @@ function main() {
     hasWarnings
   ) {
     console.log(
-      "Las tres fases terminaron sin errores fatales, pero existen datos pendientes que podrán reintentarse en una ejecución futura."
+      "Todos los pasos terminaron sin errores fatales, pero existen datos pendientes que podrán reintentarse en una ejecución futura."
     );
   } else {
     console.log(
-      "Las tres fases de sincronización terminaron correctamente."
+      "Los cinco pasos del pipeline terminaron correctamente."
     );
   }
 
@@ -568,7 +582,7 @@ function main() {
   );
 
   console.log(
-    "Analysis Window → Player Window → Lineup Window"
+    "Analysis Window → Player Window → Lineup Window → Pre-match Snapshots → Post-match Validation"
   );
 }
 

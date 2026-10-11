@@ -5,6 +5,62 @@ const finished = new Set(["FINISHED", "AFTER_ET", "AFTER_PEN", "FT", "AET", "PEN
 const number = value => typeof value === "number" && Number.isFinite(value) && value >= 0;
 const probability = value => number(value) && value <= 100;
 
+export class IncompletePostmatchSnapshotError extends Error {
+  constructor(fields) {
+    super(`Incomplete or invalid frozen snapshot: missing ${fields.join(", ")}`);
+    this.name = "IncompletePostmatchSnapshotError";
+    this.code = "incomplete_snapshots";
+  }
+}
+
+function assertSnapshotsAvailable(record) {
+  const object = value => value != null && typeof value === "object" && !Array.isArray(value);
+  const missing = [];
+  if (record.prematch != null && !object(record.prematch)) throw new Error("Invalid prematch data");
+  const simulations = record.prematch?.simulations;
+  if (simulations != null && !object(simulations)) throw new Error("Invalid simulations data");
+  for (const version of MODEL_VERSIONS) {
+    const model = simulations?.[version];
+    if (model == null) { missing.push(version); continue; }
+    if (!object(model)) throw new Error(`Invalid frozen snapshot: ${version}`);
+    if (model.version == null) missing.push(`${version}.version`);
+    else if (model.version !== version) throw new Error(`Incomplete or invalid frozen snapshot: ${version}`);
+    for (const field of ["outcomes", "expectedGoals"]) {
+      if (model[field] != null && !object(model[field])) throw new Error(`Invalid ${version}.${field}`);
+    }
+    for (const outcome of ["homeWin", "draw", "awayWin"]) {
+      const row = model.outcomes?.[outcome];
+      if (row != null && !object(row)) throw new Error(`Invalid ${version}.outcomes.${outcome}`);
+      const value = row?.probabilityPct;
+      if (value == null) missing.push(`${version}.outcomes.${outcome}`);
+      else if (!probability(value)) throw new Error(`Incomplete or invalid frozen snapshot: ${version}`);
+    }
+    const values = ["homeWin", "draw", "awayWin"].map(key => model.outcomes?.[key]?.probabilityPct);
+    if (values.every(probability) && Math.abs(values.reduce((sum, value) => sum + value, 0) - 100) > 0.031) {
+      throw new Error(`Incomplete or invalid frozen snapshot: ${version}`);
+    }
+    for (const side of ["home", "away"]) {
+      const value = model.expectedGoals?.[side];
+      if (value == null) missing.push(`${version}.expectedGoals.${side}`);
+      else if (!number(value)) throw new Error(`Incomplete or invalid frozen snapshot: ${version}`);
+    }
+    const scores = model.mostCommonScorelines;
+    if (scores == null || (Array.isArray(scores) && !scores.length)) {
+      missing.push(`${version}.mostCommonScorelines`);
+    } else {
+      if (!Array.isArray(scores)) throw new Error(`Invalid ${version}.mostCommonScorelines`);
+      for (const row of scores) {
+        if (!object(row)) throw new Error(`Invalid ${version}.mostCommonScorelines`);
+        if (row.score == null || row.probabilityPct == null) missing.push(`${version}.mostCommonScorelines.fields`);
+        else if (typeof row.score !== "string" || !/^\d+-\d+$/.test(row.score) || !probability(row.probabilityPct)) {
+          throw new Error(`Incomplete or invalid frozen snapshot: ${version}`);
+        }
+      }
+    }
+  }
+  if (missing.length) throw new IncompletePostmatchSnapshotError(missing);
+}
+
 export function hasStoredPostmatchValidation(record) {
   // Even a partially saved validation is protected; repairs require a separate operation.
   return [record.resultado_real, record.validacion, record.validado_at].some(value => value != null);
@@ -17,6 +73,10 @@ export function buildPostmatchValidation(record, match, evaluatedAt) {
     throw new Error("Incomplete or invalid frozen snapshot: captured after kickoff");
   }
   if (Date.parse(evaluatedAt) < Date.parse(match.fecha)) throw new Error("Evaluation date precedes kickoff");
+  for (const [version, model] of Object.entries(evaluation.models)) {
+    if (model.status === "invalid") throw new Error(`Incomplete or invalid frozen snapshot: ${version}: ${model.reason}`);
+  }
+  assertSnapshotsAvailable(record);
   for (const version of MODEL_VERSIONS) {
     const saved = record.prematch?.simulations?.[version];
     const model = evaluation.models[version];

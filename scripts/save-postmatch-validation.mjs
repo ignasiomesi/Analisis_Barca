@@ -1,15 +1,17 @@
 import { createClient } from "@supabase/supabase-js";
 import { loadEnv } from "./lib/goal-api.mjs";
 import { savePostmatchValidation } from "./lib/postmatch-persistence.mjs";
+import { saveAllPostmatchValidations } from "./lib/postmatch-batch.mjs";
 
 try {
   const args = process.argv.slice(2);
   const ids = args.filter(arg => arg.startsWith("--match-id="));
-  if (ids.length !== 1 || args.some(arg => !/^--match-id=\d+$/.test(arg) && !["--preview", "--write", "--json"].includes(arg)) ||
+  const all = args.includes("--all");
+  if ((all ? ids.length !== 0 : ids.length !== 1) || args.some(arg => !/^--match-id=\d+$/.test(arg) && !["--all", "--preview", "--write", "--json"].includes(arg)) ||
       (args.includes("--preview") && args.includes("--write"))) {
-    throw new Error("Usage: node scripts/save-postmatch-validation.mjs --match-id=99 [--preview | --write] [--json]");
+    throw new Error("Usage: node scripts/save-postmatch-validation.mjs (--all | --match-id=ID) [--preview | --write] [--json]");
   }
-  const matchId = Number(ids[0].split("=")[1]);
+  const matchId = all ? null : Number(ids[0].split("=")[1]);
   const write = args.includes("--write");
   loadEnv();
   const url = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -19,9 +21,23 @@ try {
     auth: { persistSession: false, autoRefreshToken: false },
     global: { fetch: (url, init) => fetch(url, { ...init, signal: AbortSignal.timeout(30000) }) },
   });
-  const result = await savePostmatchValidation({ db, matchId, write });
+  const result = all ? await saveAllPostmatchValidations({ db, write }) : await savePostmatchValidation({ db, matchId, write });
   if (args.includes("--json")) console.log(JSON.stringify(result, null, 2));
-  else {
+  else if (all) {
+    console.log(`${write ? "WRITE" : "PREVIEW"} · VALIDACIÓN POSTPARTIDO`);
+    console.table(result.results.map(row => ({
+      partido: row.matchId,
+      historial: row.historyId ?? "N/D",
+      estado: row.action === "unchanged" ? "OMITIDO / SIN CAMBIOS" : row.action === "preview" ? "VALIDARÍA" : row.action === "saved" ? "VALIDADO" : "OMITIDO",
+      motivo: row.code ?? row.reason ?? "cuatro snapshots completos y resultado real disponible",
+    })));
+    console.log(`Partidos revisados: ${result.summary.considered}`);
+    console.log(`Validaciones ${write ? "guardadas" : "previstas"}: ${write ? result.summary.written : result.summary.eligible}`);
+    console.log(`Sin cambios: ${result.summary.unchanged}`);
+    console.log(`Omitidos: ${result.summary.skipped}`);
+    console.log(`Snapshots incompletos: ${result.summary.incomplete}`);
+    console.log(write ? "Las predicciones congeladas y validaciones existentes permanecen intactas." : "No se escribió nada en Supabase.");
+  } else {
     console.log(`${write ? "WRITE" : "PREVIEW"} · Partido ${matchId} · Historial ${result.historyId} · ${result.action}`);
     if (result.payload) {
       const { validacion: validation } = result.payload;
