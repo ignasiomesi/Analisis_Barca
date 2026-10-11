@@ -221,6 +221,21 @@ const apiFootballFixturesByDateCache =
 // HELPERS
 // =========================================================
 
+class HistoricalPlanAccessError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = "HistoricalPlanAccessError";
+    this.code = "historical_plan_access";
+  }
+}
+
+function isCompletedHistoricalMatch(fixture) {
+  return new Set(["FINISHED", "AFTER_ET", "AFTER_PEN", "FT", "AET", "PEN"])
+    .has(String(fixture.matchStatus ?? "").toUpperCase()) &&
+    /^\d{4}-\d{2}-\d{2}$/.test(fixture.date) &&
+    fixture.date < new Date().toISOString().slice(0, 10);
+}
+
 class MatchPendingError extends Error {
   constructor(
     message,
@@ -909,12 +924,9 @@ async function apiFootballGet(
     );
 
   /*
-   * Cuota agotada:
+   * Cuota agotada (fatal):
    *
-   * esto NO se considera un error fatal del pipeline.
-   *
-   * El partido pasa a pendiente y podrá reintentarse
-   * automáticamente en una ejecución futura.
+   * Debe abortar para no ocultar un fallo operativo.
    */
   if (
     quotaErrorDetected({
@@ -955,11 +967,13 @@ async function apiFootballGet(
     );
   }
 
-  /*
-   * Errores del proveedor que NO sean cuota también
-   * siguen abortando, por ejemplo problemas de plan,
-   * parámetros incorrectos, etc.
-   */
+  if (!body || !Array.isArray(body.response) ||
+      !body.errors || typeof body.errors !== "object" ||
+      body.response.some(item => !item || typeof item !== "object" || Array.isArray(item))) {
+    throw new Error("API-Football: respuesta con formato inválido");
+  }
+
+  // Solo la restricción del plan Free por fecha tiene una excepción histórica.
   if (
     body?.errors &&
     Object.keys(
@@ -967,11 +981,25 @@ async function apiFootballGet(
     ).length >
       0
   ) {
+    const errors = body.errors;
+    if (!Array.isArray(errors) && Object.keys(errors).length === 1 &&
+        typeof errors.plan === "string" &&
+        /^Free plans do not have access to this date(?:, try from \d{4}-\d{2}-\d{2} to \d{4}-\d{2}-\d{2})?\.?$/i.test(errors.plan.trim())) {
+      throw new HistoricalPlanAccessError(errors.plan);
+    }
     throw new Error(
       `API-Football: ${JSON.stringify(
         body.errors
       )}`
     );
+  }
+
+  if (path.startsWith("/fixtures/lineups?") && body.response.some(item =>
+    !Number.isInteger(item.team?.id) || typeof item.team?.name !== "string" ||
+    !Array.isArray(item.startXI) || item.startXI.some(entry =>
+      !Number.isInteger(entry?.player?.id) || typeof entry?.player?.name !== "string")
+  )) {
+    throw new Error("API-Football: alineación con formato inválido");
   }
 
   /*
@@ -1821,6 +1849,7 @@ function buildRoleFixtures({
           ];
 
         return {
+          matchStatus: match.estado,
           partidoId:
             Number(
               match.id
@@ -2546,71 +2575,12 @@ async function processRole({
      * Así podemos comprobar el comportamiento real sin
      * consumir solicitudes de API-Football.
      */
-    if (
-      testQuota &&
-      !quotaTestInjected
-    ) {
-      quotaTestInjected =
-        true;
-
-      const reason =
-        "Cuota API-Football agotada simulada para verificar recuperación automática.";
-
-      markApiFootballQuotaExhausted(
-        reason
-      );
-
-      console.warn(
-        `⚠️ PENDIENTE POR CUOTA DE PRUEBA: ${reason}`
-      );
-
-      preparedItems.push(
-        buildPendingItem({
-          role,
-          targetTeamId,
-          targetTeamName,
-          fixture,
-          code:
-            "api_quota_exhausted",
-          reason,
-        })
-      );
-
-      continue;
+    if (testQuota && !quotaTestInjected) {
+      quotaTestInjected = true;
+      markApiFootballQuotaExhausted("Cuota API-Football agotada simulada.");
     }
-
-    // =====================================================
-    // CUOTA YA AGOTADA
-    // =====================================================
-
-    /*
-     * Si una llamada anterior dejó la cuota en cero,
-     * todos los siguientes partidos no cacheados quedan
-     * pendientes SIN nuevas llamadas externas.
-     */
-    if (
-      apiFootballQuotaExhausted
-    ) {
-      const reason =
-        buildQuotaPendingReason();
-
-      console.warn(
-        `⚠️ PENDIENTE POR CUOTA: ${reason}`
-      );
-
-      preparedItems.push(
-        buildPendingItem({
-          role,
-          targetTeamId,
-          targetTeamName,
-          fixture,
-          code:
-            "api_quota_exhausted",
-          reason,
-        })
-      );
-
-      continue;
+    if (apiFootballQuotaExhausted) {
+      throw new Error(buildQuotaPendingReason());
     }
 
     // =====================================================
@@ -2754,6 +2724,22 @@ async function processRole({
     } catch (
       error
     ) {
+      if (error instanceof HistoricalPlanAccessError &&
+          isCompletedHistoricalMatch(fixture)) {
+        const reason = "API-Football Free no permite consultar esa fecha.";
+        console.warn(`HISTÓRICO OMITIDO · ${reason}`);
+        preparedItems.push({
+          ...buildPendingItem({ role, targetTeamId, targetTeamName, fixture,
+            code: "historical_plan_access", reason }),
+          historicalSkipped: true,
+        });
+        continue;
+      }
+      if (error.code === "api_quota_exhausted" ||
+          error.code === "invalid_starting_xi" ||
+          !isCompletedHistoricalMatch(fixture)) {
+        throw error;
+      }
       if (
         !(
           error instanceof
@@ -2978,7 +2964,9 @@ async function main() {
               ? item.pendingCode ===
                   "api_quota_exhausted"
                 ? "CUOTA ⚠️"
-                : "PENDIENTE ⚠️"
+                : item.historicalSkipped
+                  ? "HISTÓRICO OMITIDO ⚠️"
+                  : "PENDIENTE ⚠️"
               : "RESUELTO ✅",
 
         formacion:
@@ -3106,7 +3094,7 @@ async function main() {
   /*
    * Guardamos todo lo que pudo resolverse correctamente.
    *
-   * Los pendientes por falta de datos o cuota NO escriben
+   * Los históricos omitidos y pendientes por falta de datos NO escriben
    * información parcial.
    */
   for (
