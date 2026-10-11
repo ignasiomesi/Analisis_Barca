@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Match } from "@/types/football";
+import { MatchScore } from "@/components/MatchScore";
 
 type MatchCardProps = {
   match: Match;
@@ -23,11 +24,7 @@ export function MatchCard({ match }: MatchCardProps) {
           <p className="font-semibold text-slate-800">{match.homeTeam.name}</p>
         </div>
 
-        <div className="flex min-w-[120px] items-center justify-center gap-3 rounded-full bg-slate-100 px-3 py-2 text-lg font-bold text-slate-800">
-          <span>{match.homeTeam.score ?? "No disponible"}</span>
-          <span className="text-slate-400">-</span>
-          <span>{match.awayTeam.score ?? "No disponible"}</span>
-        </div>
+        <MatchScore home={match.homeTeam.score ?? "No disponible"} away={match.awayTeam.score ?? "No disponible"} />
 
         <div className="flex-1 text-right">
           {match.awayTeam.logo ? (

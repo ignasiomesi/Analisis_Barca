@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getMatchById } from "@/lib/football-api";
+import { getSavedPostmatchValidation } from "@/lib/read-postmatch-validation";
+import { PostmatchValidation } from "@/components/PostmatchValidation";
 
 export default async function MatchPage({
   params,
@@ -13,6 +15,8 @@ export default async function MatchPage({
   if (!match) {
     notFound();
   }
+
+  const validation = await getSavedPostmatchValidation(match.id, match.status);
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
@@ -125,6 +129,7 @@ export default async function MatchPage({
           </div>
         </div>
       </section>
+      {validation && <PostmatchValidation validation={validation} homeName={match.homeTeam.name} awayName={match.awayTeam.name} />}
     </main>
   );
 }
