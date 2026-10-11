@@ -1,0 +1,367 @@
+{
+  "source": "Read-only projection of saved match 99; only evaluation fields retained.",
+  "match": {
+    "id": 99,
+    "fecha": "2026-10-10T16:30:00+00:00",
+    "estado": "FINISHED",
+    "equipo_local_id": 1,
+    "equipo_visitante_id": 18,
+    "goles_local": 3,
+    "goles_visitante": 0
+  },
+  "record": {
+    "id": 1,
+    "partido_id": 99,
+    "equipo_id": 1,
+    "rival_id": 18,
+    "motor_version": 1,
+    "snapshot_at": "2026-09-19T22:31:57.893+00:00",
+    "resultado_real": null,
+    "validacion": null,
+    "validado_at": null,
+    "prematch": {
+      "nextMatch": {
+        "id": 99,
+        "away": {
+          "id": 18,
+          "nombre": "Getafe"
+        },
+        "date": "2026-10-10T16:30:00+00:00",
+        "home": {
+          "id": 1,
+          "nombre": "Barcelona"
+        },
+        "competition": {
+          "id": 1,
+          "nombre": "LaLiga"
+        }
+      },
+      "simulations": {
+        "simulation-v1.2": {
+          "version": "simulation-v1.2",
+          "match": {
+            "id": 99,
+            "away": {
+              "id": 18,
+              "nombre": "Getafe"
+            },
+            "date": "2026-10-10T16:30:00+00:00",
+            "home": {
+              "id": 1,
+              "nombre": "Barcelona"
+            },
+            "competition": {
+              "id": 1,
+              "nombre": "LaLiga"
+            }
+          },
+          "generatedAt": "2026-09-27T20:03:33.556Z",
+          "outcomes": {
+            "draw": {
+              "count": 1622,
+              "probabilityPct": 16.22
+            },
+            "awayWin": {
+              "count": 1182,
+              "probabilityPct": 11.82
+            },
+            "homeWin": {
+              "count": 7196,
+              "probabilityPct": 71.96
+            }
+          },
+          "expectedGoals": {
+            "away": 0.86,
+            "home": 2.43,
+            "total": 3.29
+          },
+          "mostCommonScorelines": [
+            {
+              "count": 1086,
+              "score": "2-0",
+              "probabilityPct": 10.86
+            },
+            {
+              "count": 934,
+              "score": "3-0",
+              "probabilityPct": 9.34
+            },
+            {
+              "count": 929,
+              "score": "1-0",
+              "probabilityPct": 9.29
+            },
+            {
+              "count": 926,
+              "score": "2-1",
+              "probabilityPct": 9.26
+            },
+            {
+              "count": 741,
+              "score": "3-1",
+              "probabilityPct": 7.41
+            },
+            {
+              "count": 727,
+              "score": "1-1",
+              "probabilityPct": 7.27
+            },
+            {
+              "count": 511,
+              "score": "4-0",
+              "probabilityPct": 5.11
+            },
+            {
+              "count": 443,
+              "score": "4-1",
+              "probabilityPct": 4.43
+            }
+          ]
+        },
+        "dixon-coles-v1": {
+          "version": "dixon-coles-v1",
+          "match": {
+            "id": 99,
+            "away": {
+              "id": 18,
+              "nombre": "Getafe"
+            },
+            "date": "2026-10-10T16:30:00+00:00",
+            "home": {
+              "id": 1,
+              "nombre": "Barcelona"
+            },
+            "competition": {
+              "id": 1,
+              "nombre": "LaLiga"
+            }
+          },
+          "generatedAt": "2026-09-27T20:03:33.574Z",
+          "outcomes": {
+            "draw": {
+              "count": 1820,
+              "probabilityPct": 18.2
+            },
+            "awayWin": {
+              "count": 1124,
+              "probabilityPct": 11.24
+            },
+            "homeWin": {
+              "count": 7056,
+              "probabilityPct": 70.56
+            }
+          },
+          "expectedGoals": {
+            "away": 0.85,
+            "home": 2.38,
+            "total": 3.23
+          },
+          "mostCommonScorelines": [
+            {
+              "count": 1097,
+              "score": "2-0",
+              "probabilityPct": 10.97
+            },
+            {
+              "count": 954,
+              "score": "2-1",
+              "probabilityPct": 9.54
+            },
+            {
+              "count": 933,
+              "score": "3-0",
+              "probabilityPct": 9.33
+            },
+            {
+              "count": 880,
+              "score": "1-0",
+              "probabilityPct": 8.8
+            },
+            {
+              "count": 827,
+              "score": "1-1",
+              "probabilityPct": 8.27
+            },
+            {
+              "count": 731,
+              "score": "3-1",
+              "probabilityPct": 7.31
+            },
+            {
+              "count": 472,
+              "score": "4-0",
+              "probabilityPct": 4.72
+            },
+            {
+              "count": 466,
+              "score": "0-0",
+              "probabilityPct": 4.66
+            }
+          ]
+        },
+        "recency-poisson-v1": {
+          "version": "recency-poisson-v1",
+          "match": {
+            "id": 99,
+            "away": {
+              "id": 18,
+              "nombre": "Getafe"
+            },
+            "date": "2026-10-10T16:30:00+00:00",
+            "home": {
+              "id": 1,
+              "nombre": "Barcelona"
+            },
+            "competition": {
+              "id": 1,
+              "nombre": "LaLiga"
+            }
+          },
+          "generatedAt": "2026-09-27T20:03:33.588Z",
+          "outcomes": {
+            "draw": {
+              "count": 1687,
+              "probabilityPct": 16.87
+            },
+            "awayWin": {
+              "count": 1107,
+              "probabilityPct": 11.07
+            },
+            "homeWin": {
+              "count": 7206,
+              "probabilityPct": 72.06
+            }
+          },
+          "expectedGoals": {
+            "away": 0.91,
+            "home": 2.51,
+            "total": 3.42
+          },
+          "mostCommonScorelines": [
+            {
+              "count": 985,
+              "score": "2-0",
+              "probabilityPct": 9.85
+            },
+            {
+              "count": 985,
+              "score": "2-1",
+              "probabilityPct": 9.85
+            },
+            {
+              "count": 916,
+              "score": "3-0",
+              "probabilityPct": 9.16
+            },
+            {
+              "count": 801,
+              "score": "1-0",
+              "probabilityPct": 8.01
+            },
+            {
+              "count": 787,
+              "score": "1-1",
+              "probabilityPct": 7.87
+            },
+            {
+              "count": 758,
+              "score": "3-1",
+              "probabilityPct": 7.58
+            },
+            {
+              "count": 514,
+              "score": "4-0",
+              "probabilityPct": 5.14
+            },
+            {
+              "count": 485,
+              "score": "4-1",
+              "probabilityPct": 4.85
+            }
+          ]
+        },
+        "historical-bootstrap-v1": {
+          "version": "historical-bootstrap-v1",
+          "match": {
+            "id": 99,
+            "away": {
+              "id": 18,
+              "nombre": "Getafe"
+            },
+            "date": "2026-10-10T16:30:00+00:00",
+            "home": {
+              "id": 1,
+              "nombre": "Barcelona"
+            },
+            "competition": {
+              "id": 1,
+              "nombre": "LaLiga"
+            }
+          },
+          "generatedAt": "2026-09-27T20:03:33.607Z",
+          "outcomes": {
+            "draw": {
+              "count": 1589,
+              "probabilityPct": 15.89
+            },
+            "awayWin": {
+              "count": 2484,
+              "probabilityPct": 24.84
+            },
+            "homeWin": {
+              "count": 5927,
+              "probabilityPct": 59.27
+            }
+          },
+          "expectedGoals": {
+            "away": 0.9,
+            "home": 1.86,
+            "total": 2.76
+          },
+          "mostCommonScorelines": [
+            {
+              "count": 1494,
+              "score": "1-0",
+              "probabilityPct": 14.94
+            },
+            {
+              "count": 1120,
+              "score": "2-0",
+              "probabilityPct": 11.2
+            },
+            {
+              "count": 1012,
+              "score": "0-1",
+              "probabilityPct": 10.12
+            },
+            {
+              "count": 915,
+              "score": "1-1",
+              "probabilityPct": 9.15
+            },
+            {
+              "count": 851,
+              "score": "2-1",
+              "probabilityPct": 8.51
+            },
+            {
+              "count": 486,
+              "score": "0-0",
+              "probabilityPct": 4.86
+            },
+            {
+              "count": 485,
+              "score": "1-3",
+              "probabilityPct": 4.85
+            },
+            {
+              "count": 459,
+              "score": "5-0",
+              "probabilityPct": 4.59
+            }
+          ]
+        }
+      }
+    }
+  }
+}
