@@ -128,4 +128,5 @@ test("all four current models execute in Node with their real version IDs", () =
     ],
   );
   assert.ok(outputs.every(output => output.iterations === 1_000));
+  assert.ok(outputs.every(output => output.expectedCorners && output.expectedYellowCards));
 });

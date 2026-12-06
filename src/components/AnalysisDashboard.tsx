@@ -1,3 +1,9 @@
+import Link from "next/link";
+
+import {
+  getPostmatchValidationHref,
+} from "@/lib/postmatch-links";
+
 import type {
   getStatisticalAnalysis,
 } from "@/lib/statistical-engine";
@@ -563,6 +569,11 @@ export async function AnalysisDashboard({
       .series
       .at(-1);
 
+  const lastMatchValidationHref =
+    getPostmatchValidationHref(
+      lastBarcelonaMatch?.matchId
+    );
+
   /*
    * =======================================================
    * MODELOS DE SIMULACIÓN
@@ -677,6 +688,28 @@ export async function AnalysisDashboard({
             }
           />
 
+        ) : null}
+
+        {lastBarcelonaMatch && lastMatchValidationHref ? (
+          <section className="mb-10 flex flex-col gap-5 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm md:flex-row md:items-center md:justify-between md:p-8">
+            <div>
+              <p className="text-sm font-bold uppercase tracking-[0.2em] text-slate-500">
+                Último partido finalizado
+              </p>
+              <h3 className="mt-2 text-2xl font-black text-slate-900">
+                {analysis.barcelona.team.nombre} vs {lastBarcelonaMatch.opponentName}
+              </h3>
+              <p className="mt-2 text-sm text-slate-600">
+                Resultado: {lastBarcelonaMatch.goalsFor ?? "N/D"} - {lastBarcelonaMatch.goalsAgainst ?? "N/D"}
+              </p>
+            </div>
+            <Link
+              href={lastMatchValidationHref}
+              className="inline-flex w-fit items-center rounded-full bg-[#a50044] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#8e003d]"
+            >
+              Comparar predicciones
+            </Link>
+          </section>
         ) : null}
 
         {/* =================================================

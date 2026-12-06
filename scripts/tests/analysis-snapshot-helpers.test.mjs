@@ -54,6 +54,20 @@ test("is idempotent and never replaces an existing prediction", () => {
   assert.equal(repeated.prematch.simulations["dixon-coles-v1"], existingPrediction);
 });
 
+test("keeps expected corners and yellow cards inside each new prematch snapshot", () => {
+  const prediction = {
+    version: "simulation-v1.2",
+    expectedCorners: { home: 5.2, away: 3.1, total: 8.3 },
+    expectedYellowCards: { home: 1.4, away: 2.2, total: 3.6 },
+  };
+  const result = mergeSimulationHistory(
+    { simulations: {} },
+    { "simulation-v1.2": prediction },
+  );
+  assert.deepEqual(result.prematch.simulations["simulation-v1.2"].expectedCorners, prediction.expectedCorners);
+  assert.deepEqual(result.prematch.simulations["simulation-v1.2"].expectedYellowCards, prediction.expectedYellowCards);
+});
+
   test("preserves an unversioned legacy simulation field", () => {
     const legacy = { outcome: "historical" };
     const result = mergeSimulationHistory(

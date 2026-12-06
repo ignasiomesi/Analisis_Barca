@@ -87,7 +87,13 @@ export function MatchCard({ match }: MatchCardProps) {
         </div>
       </div>
 
-      <div className="mt-5 flex justify-end">
+      <div className="mt-5 flex flex-wrap justify-end gap-2">
+        <Link
+          href={`/partidos/${match.id}#postmatch-validation`}
+          className="inline-flex items-center rounded-full border border-[#a50044] px-4 py-2 text-sm font-semibold text-[#a50044] hover:bg-pink-50"
+        >
+          Comparar predicciones
+        </Link>
         <Link
           href={`/partidos/${match.id}`}
           className="inline-flex items-center rounded-full bg-[#a50044] px-4 py-2 text-sm font-semibold text-white hover:bg-[#8e003d]"

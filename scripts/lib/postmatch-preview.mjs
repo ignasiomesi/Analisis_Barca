@@ -25,7 +25,7 @@ export async function readPostmatchPreview(db, matchId) {
         validacion: record.validacion,
         validado_at: record.validado_at,
       },
-      evaluation: evaluateFrozenSnapshot(record, match),
+      evaluation: evaluateFrozenSnapshot(record, match, statistics?.[0] ?? null),
     })),
   };
 }

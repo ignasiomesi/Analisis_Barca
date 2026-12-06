@@ -66,9 +66,9 @@ export function hasStoredPostmatchValidation(record) {
   return [record.resultado_real, record.validacion, record.validado_at].some(value => value != null);
 }
 
-export function buildPostmatchValidation(record, match, evaluatedAt) {
+export function buildPostmatchValidation(record, match, evaluatedAt, statistics = null) {
   if (!Number.isFinite(Date.parse(evaluatedAt))) throw new Error("Invalid evaluation date");
-  const evaluation = evaluateFrozenSnapshot(record, match);
+  const evaluation = evaluateFrozenSnapshot(record, match, statistics);
   if (!Number.isFinite(Date.parse(record.snapshot_at)) || Date.parse(record.snapshot_at) >= Date.parse(match.fecha)) {
     throw new Error("Incomplete or invalid frozen snapshot: captured after kickoff");
   }
@@ -113,12 +113,14 @@ export function buildPostmatchValidation(record, match, evaluatedAt) {
 
 export async function savePostmatchValidation({ db, matchId, write = false, evaluatedAt = new Date().toISOString() }) {
   if (!Number.isSafeInteger(matchId) || matchId < 1) throw new Error("Invalid match ID");
-  const [matchResult, historyResult] = await Promise.all([
+  const [matchResult, historyResult, statisticsResult] = await Promise.all([
     db.from("partidos").select("id,fecha,estado,equipo_local_id,equipo_visitante_id,goles_local,goles_visitante").eq("id", matchId).maybeSingle(),
     db.from("analisis_historial").select("id,partido_id,motor_version,snapshot_at,prematch,resultado_real,validacion,validado_at")
       .eq("partido_id", matchId).order("snapshot_at", { ascending: false }).order("id", { ascending: false }),
+    db.from("estadisticas_partido").select("corners_local,corners_visitante,amarillas_local,amarillas_visitante")
+      .eq("partido_id", matchId).maybeSingle(),
   ]);
-  for (const result of [matchResult, historyResult]) {
+  for (const result of [matchResult, historyResult, statisticsResult]) {
     if (result.error) throw new Error(`Supabase read: ${result.error.message}`);
   }
   const match = matchResult.data;
@@ -134,7 +136,7 @@ export async function savePostmatchValidation({ db, matchId, write = false, eval
 
   // Use one deterministic history row, never combine models from different snapshots.
   const record = records[0];
-  const payload = buildPostmatchValidation(record, match, evaluatedAt);
+  const payload = buildPostmatchValidation(record, match, evaluatedAt, statisticsResult.data);
   if (!write) return { action: "preview", written: false, historyId: record.id, payload };
 
   // Atomic compare-and-set: a competing writer cannot replace an existing validation.

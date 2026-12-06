@@ -30,6 +30,24 @@ test("generic away victory, exact score and per-side errors use home/away orient
   assert.equal(result.expectedGoalsVsObserved.total, null); // no inferred total
 });
 
+test("corners and yellow cards are evaluated only when both the snapshot and actual stats provide them", () => {
+  const { record, match } = synthetic();
+  record.prematch.simulations[version].expectedCorners = { home: 5.5, away: 3, total: 8.5 };
+  record.prematch.simulations[version].expectedYellowCards = { home: 1.25, away: 2.5, total: 3.75 };
+  const result = evaluateFrozenSnapshot(record, match, {
+    corners_local: 7,
+    corners_visitante: 2,
+    amarillas_local: 1,
+    amarillas_visitante: 4,
+  });
+  assert.deepEqual(result.actual.corners, { home: 7, away: 2 });
+  assert.deepEqual(result.actual.yellowCards, { home: 1, away: 4 });
+  assert.deepEqual(result.models[version].expectedCornersVsObserved.home, { predicted: 5.5, actual: 7, error: -1.5, absoluteError: 1.5 });
+  assert.deepEqual(result.models[version].expectedCornersVsObserved.away, { predicted: 3, actual: 2, error: 1, absoluteError: 1 });
+  assert.deepEqual(result.models[version].expectedYellowCardsVsObserved.home, { predicted: 1.25, actual: 1, error: 0.25, absoluteError: 0.25 });
+  assert.deepEqual(result.models[version].expectedYellowCardsVsObserved.away, { predicted: 2.5, actual: 4, error: -1.5, absoluteError: 1.5 });
+});
+
 test("draw and zero goals remain valid actual data", () => {
   const { record, match } = synthetic(0, 0);
   const result = evaluateFrozenSnapshot(record, match);
@@ -143,6 +161,10 @@ test("saved Barcelona-Getafe snapshot evaluates four models without mutation", (
   assert.equal(result.models["recency-poisson-v1"].exactScore.hit, false);
   assert.equal(result.models["simulation-v1.2"].exactScore.hit, false);
   assert.equal(result.models["historical-bootstrap-v1"].exactScore.mostLikely[0].score, "1-0");
+  assert.equal(result.models["simulation-v1.2"].expectedCornersVsObserved.home, null);
+  assert.equal(result.models["simulation-v1.2"].expectedYellowCardsVsObserved.away, null);
+  assert.equal(result.actual.corners, undefined);
+  assert.equal(result.actual.yellowCards, undefined);
   assert.equal(JSON.stringify(input), before);
   assert.deepEqual(evaluateFrozenSnapshot(input.record, input.match), result);
 });

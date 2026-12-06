@@ -1,8 +1,8 @@
 import "server-only";
 
 import {
-  createClient,
-} from "@supabase/supabase-js";
+  requireSupabase,
+} from "@/lib/supabase";
 
 import {
   analyzePlayerEngine,
@@ -38,51 +38,11 @@ const MIN_PLAYER_MINUTES =
   180;
 
 // =========================================================
-// ENV
-// =========================================================
-
-const SUPABASE_URL =
-  process.env
-    .NEXT_PUBLIC_SUPABASE_URL ??
-  process.env
-    .SUPABASE_URL;
-
-const SUPABASE_SECRET_KEY =
-  process.env
-    .SUPABASE_SECRET_KEY ??
-  process.env
-    .SUPABASE_SERVICE_ROLE_KEY;
-
-if (!SUPABASE_URL) {
-  throw new Error(
-    "Falta NEXT_PUBLIC_SUPABASE_URL o SUPABASE_URL."
-  );
-}
-
-if (!SUPABASE_SECRET_KEY) {
-  throw new Error(
-    "Falta SUPABASE_SECRET_KEY."
-  );
-}
-
-// =========================================================
 // SUPABASE
 // =========================================================
 
 const supabase =
-  createClient(
-    SUPABASE_URL,
-    SUPABASE_SECRET_KEY,
-    {
-      auth: {
-        persistSession:
-          false,
-
-        autoRefreshToken:
-          false,
-      },
-    }
-  );
+  requireSupabase();
 
 // =========================================================
 // TIPOS BD

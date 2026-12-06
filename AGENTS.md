@@ -43,13 +43,16 @@ Historical matches remain stored even when they leave the active 20-match analys
 
 ## Core data pipeline
 
-The production update pipeline is:
+The production update pipeline (`scripts/update-analysis-pipeline.mjs`) runs 5 sequential steps:
 
 1. Analysis Window
 2. Player Window
 3. Lineup Window
+4. Pre-match Model Snapshots
+5. Post-match Validation
 
 The master command is:
 
 ```bash
 npm run update-analysis
+```

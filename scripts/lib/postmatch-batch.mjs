@@ -42,6 +42,20 @@ export async function saveAllPostmatchValidations({ db, write = false, evaluated
       matches.set(match.id, match);
     }
   }
+  const statistics = new Map();
+  for (let offset = 0; offset < ids.length; offset += PAGE_SIZE) {
+    const { data, error } = await db.from("estadisticas_partido")
+      .select("partido_id,corners_local,corners_visitante,amarillas_local,amarillas_visitante")
+      .in("partido_id", ids.slice(offset, offset + PAGE_SIZE));
+    if (error) throw new Error(`Supabase read: ${error.message}`);
+    if (!Array.isArray(data)) throw new Error("Invalid Supabase statistics response");
+    for (const row of data) {
+      if (!row || !Number.isSafeInteger(row.partido_id) || !groups.has(row.partido_id)) {
+        throw new Error("Invalid statistics data");
+      }
+      statistics.set(row.partido_id, row);
+    }
+  }
 
   // Preflight every candidate before any writes, so invalid later records cannot be hidden.
   const results = [];
@@ -67,7 +81,7 @@ export async function saveAllPostmatchValidations({ db, write = false, evaluated
     }
     const record = records[0]; // same ordering as the single-match persistence helper
     try {
-      const payload = buildPostmatchValidation(record, match, evaluatedAt);
+      const payload = buildPostmatchValidation(record, match, evaluatedAt, statistics.get(matchId) ?? null);
       results.push({ matchId, historyId: record.id, action: "preview", written: false, payload });
     } catch (error) {
       if (!(error instanceof IncompletePostmatchSnapshotError)) throw error;

@@ -129,7 +129,7 @@ export default async function MatchPage({
           </div>
         </div>
       </section>
-      {validation && <PostmatchValidation validation={validation} homeName={match.homeTeam.name} awayName={match.awayTeam.name} />}
+      {validation && <PostmatchValidation validation={validation} homeName={match.homeTeam.name} awayName={match.awayTeam.name} actualStatistics={{ corners: match.corners, yellowCards: match.yellowCards }} />}
     </main>
   );
 }

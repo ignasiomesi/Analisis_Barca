@@ -13,7 +13,7 @@ function modalHit(candidates, actual) {
 }
 
 function comparison(predicted, actual) {
-  return finite(predicted) && predicted >= 0
+  return finite(predicted) && predicted >= 0 && finite(actual) && actual >= 0
     ? { predicted, actual, error: rounded(predicted - actual), absoluteError: rounded(Math.abs(predicted - actual)) }
     : null;
 }
@@ -83,11 +83,27 @@ function evaluateModel(prediction, version, record, match, actual) {
       away: comparison(prediction.expectedGoals?.away, actual.awayGoals),
       total: comparison(prediction.expectedGoals?.total, actual.homeGoals + actual.awayGoals),
     },
+    expectedCornersVsObserved: {
+      home: comparison(prediction.expectedCorners?.home, actual.corners?.home),
+      away: comparison(prediction.expectedCorners?.away, actual.corners?.away),
+      total: comparison(prediction.expectedCorners?.total,
+        actual.corners?.home != null && actual.corners?.away != null
+          ? actual.corners.home + actual.corners.away
+          : null),
+    },
+    expectedYellowCardsVsObserved: {
+      home: comparison(prediction.expectedYellowCards?.home, actual.yellowCards?.home),
+      away: comparison(prediction.expectedYellowCards?.away, actual.yellowCards?.away),
+      total: comparison(prediction.expectedYellowCards?.total,
+        actual.yellowCards?.home != null && actual.yellowCards?.away != null
+          ? actual.yellowCards.home + actual.yellowCards.away
+          : null),
+    },
   };
 }
 
 /** Pure evaluation: no simulation runners, clock, mutation, network or persistence. */
-export function evaluateFrozenSnapshot(record, match) {
+export function evaluateFrozenSnapshot(record, match, statistics = null) {
   if (String(record?.partido_id) !== String(match?.id) || match?.id == null) {
     throw new Error("Snapshot and actual match IDs do not match");
   }
@@ -105,6 +121,24 @@ export function evaluateFrozenSnapshot(record, match) {
     score: `${match.goles_local}-${match.goles_visitante}`,
     outcome: match.goles_local > match.goles_visitante ? "1" : match.goles_local === match.goles_visitante ? "X" : "2",
   };
+  const rawStatistics = statistics ?? match.estadisticas_partido;
+  const statisticsSource = Array.isArray(rawStatistics)
+    ? rawStatistics[0]
+    : rawStatistics ?? match;
+  const hasStatistics = statistics != null || match.estadisticas_partido != null ||
+    ["corners_local", "corners_visitante", "amarillas_local", "amarillas_visitante"]
+      .some(key => Object.prototype.hasOwnProperty.call(statisticsSource, key));
+  if (hasStatistics && statisticsSource && typeof statisticsSource === "object") {
+    const value = key => finite(statisticsSource[key]) && statisticsSource[key] >= 0 ? statisticsSource[key] : null;
+    actual.corners = {
+      home: value("corners_local"),
+      away: value("corners_visitante"),
+    };
+    actual.yellowCards = {
+      home: value("amarillas_local"),
+      away: value("amarillas_visitante"),
+    };
+  }
   return {
     matchId: match.id,
     historyId: record.id ?? null,

@@ -24,6 +24,8 @@ export type PostmatchModelValidation = {
   };
   goalsFromMostLikelyScore: { home: GoalComparison | null; away: GoalComparison | null };
   expectedGoalsVsObserved: { home: GoalComparison | null; away: GoalComparison | null; total: GoalComparison | null };
+  expectedCornersVsObserved?: { home: GoalComparison | null; away: GoalComparison | null; total: GoalComparison | null };
+  expectedYellowCardsVsObserved?: { home: GoalComparison | null; away: GoalComparison | null; total: GoalComparison | null };
 };
 
 export type PostmatchValidation = {
@@ -33,7 +35,14 @@ export type PostmatchValidation = {
   historyId: number;
   snapshotAt: string;
   evaluatedAt: string;
-  actual: { homeGoals: number; awayGoals: number; score: string; outcome: string };
+  actual: {
+    homeGoals: number;
+    awayGoals: number;
+    score: string;
+    outcome: string;
+    corners?: { home: number | null; away: number | null };
+    yellowCards?: { home: number | null; away: number | null };
+  };
   models: Record<string, PostmatchModelValidation>;
 };
 

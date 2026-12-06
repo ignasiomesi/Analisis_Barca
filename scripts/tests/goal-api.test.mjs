@@ -64,7 +64,10 @@ test('mixed competitions, extra-time and penalty finishes retained; friendlies a
   assert.equal(result.length, 20);
   assert.equal(result[0].id, '19'); assert.equal(result[1].id, '18');
   assert.throws(() => selectWindow([fixture(0)], 'barca', Date.UTC(2026, 5)), /Solo 1/);
-  assert.throws(() => selectWindow([fixture(0, { league: { name: 'Unknown Cup' } })], 'barca'), /clasificar/);
+  assert.throws(
+    () => selectWindow([fixture(0, { league: { name: 'Unknown Cup' } })], 'barca', Date.UTC(2026, 5)),
+    /Solo 1 oficiales completados para barca; ventana anterior conservada/,
+  );
 });
 test('next fixture is sorted ascending, excludes friendlies and postponed matches', () => {
   const fixtures = [fixture(10), fixture(3), fixture(1)].map(f => ({ ...f, matchStatus: 'SCHEDULED' }));
