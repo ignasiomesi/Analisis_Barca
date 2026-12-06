@@ -1,3 +1,7 @@
+/**
+ * Versión histórica (`simulation-v1`) conservada por compatibilidad con tests y snapshots previos.
+ * La versión activa en producción es `simulation-v1.2` (`match-simulator-v1-2.ts`).
+ */
 import type {
   getStatisticalAnalysis,
 } from "@/lib/statistical-engine";

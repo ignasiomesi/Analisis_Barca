@@ -1,8 +1,8 @@
-import { loadEnv } from "./lib/goal-api.mjs";
+import { loadEnv } from "../lib/goal-api.mjs";
 import {
   normalizeSportmonksPlayerStats,
   countAvailablePlayerStats,
-} from "./lib/sportmonks-player-normalizer.mjs";
+} from "../lib/sportmonks-player-normalizer.mjs";
 
 loadEnv();
 

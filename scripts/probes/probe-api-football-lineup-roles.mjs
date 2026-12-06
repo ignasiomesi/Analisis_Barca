@@ -1,6 +1,6 @@
 import {
   loadEnv,
-} from "./lib/goal-api.mjs";
+} from "../lib/goal-api.mjs";
 
 loadEnv();
 
