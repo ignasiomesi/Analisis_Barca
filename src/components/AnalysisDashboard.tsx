@@ -849,6 +849,9 @@ export async function AnalysisDashboard({
           simulations={
             simulations
           }
+          modelPerformance={
+            modelPerformance
+          }
         />
 
         {/* =================================================

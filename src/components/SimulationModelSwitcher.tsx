@@ -24,6 +24,16 @@ import type {
   BootstrapSimulation,
 } from "@/lib/simulation/bootstrap-simulator";
 
+import {
+  buildWeightedConsensusSimulation,
+  type WeightedConsensusSimulation,
+} from "@/lib/simulation/consensus-ensemble";
+
+import type {
+  HistoricalModelPerformance,
+  PostmatchModelVersion,
+} from "@/types/model-performance";
+
 // =========================================================
 // TIPOS
 // =========================================================
@@ -43,6 +53,7 @@ export type SimulationSet = {
 };
 
 type SimulationTab =
+  | "consensus"
   | "v12"
   | "dixonColes"
   | "recencyPoisson"
@@ -104,6 +115,17 @@ const tabs: {
   shortLabel:
     string;
 }[] = [
+  {
+    id:
+      "consensus",
+
+    label:
+      "Consenso Ponderado",
+
+    shortLabel:
+      "Consenso",
+  },
+
   {
     id:
       "v12",
@@ -168,6 +190,7 @@ function modelTitle(
   tab:
     Exclude<
       SimulationTab,
+      "consensus" |
       "v12" |
       "compare"
     >
@@ -190,6 +213,7 @@ function modelDescription(
   tab:
     Exclude<
       SimulationTab,
+      "consensus" |
       "v12" |
       "compare"
     >
@@ -638,6 +662,7 @@ function AlternativeModelPanel({
   type:
     Exclude<
       SimulationTab,
+      "consensus" |
       "v12" |
       "compare"
     >;
@@ -1343,21 +1368,292 @@ function ComparisonPanel({
 }
 
 // =========================================================
+// CONSENSO PONDERADO
+// =========================================================
+
+const CONSENSUS_WEIGHT_LABELS: {
+  version: PostmatchModelVersion;
+  label: string;
+}[] = [
+  { version: "simulation-v1.2", label: "Simulation V1.2" },
+  { version: "dixon-coles-v1", label: "Dixon-Coles" },
+  { version: "recency-poisson-v1", label: "Poisson reciente" },
+  { version: "historical-bootstrap-v1", label: "Bootstrap histórico" },
+];
+
+function ConsensusProbabilityBar({
+  label,
+  value,
+  rangeLabel,
+}: {
+  label: string;
+  value: number;
+  rangeLabel: string;
+}) {
+  return (
+    <div>
+      <div className="mb-2 flex items-end justify-between gap-4">
+        <div>
+          <p className="font-bold text-slate-900">{label}</p>
+          <p className="text-xs text-slate-500">{rangeLabel}</p>
+        </div>
+        <p className="text-xl font-black text-slate-950">{format(value)}%</p>
+      </div>
+      <div className="h-2.5 overflow-hidden rounded-full bg-slate-100">
+        <div
+          className="h-full rounded-full bg-blue-700"
+          style={{
+            width: `${Math.min(100, Math.max(0, value))}%`,
+          }}
+        />
+      </div>
+    </div>
+  );
+}
+
+function ConsensusModelPanel({
+  consensus,
+}: {
+  consensus: WeightedConsensusSimulation;
+}) {
+  const {
+    match,
+    outcomes,
+    spread1x2,
+    expectedGoals,
+    expectedCorners,
+    expectedYellowCards,
+    mostCommonScorelines,
+    weightingStrategy,
+    validatedMatches,
+    minSampleForWeighting,
+    weights,
+    version,
+  } = consensus;
+
+  const isDynamic = weightingStrategy === "inverse_brier";
+
+  return (
+    <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm md:p-8">
+      {/* HEADER */}
+      <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-blue-700">
+            Ensamble multi-modelo
+          </p>
+          <h3 className="mt-2 text-2xl font-black text-slate-950">
+            Consenso Ponderado
+          </h3>
+          <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-500">
+            Combina las 4 simulaciones activas en una distribución unificada de
+            probabilidades 1X2, marcadores exactos y promedios esperados.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-2 md:items-end">
+          <div className="rounded-2xl bg-slate-950 px-5 py-3 text-white">
+            <p className="text-xs uppercase tracking-wider text-slate-400">
+              Partido
+            </p>
+            <p className="mt-1 font-black">
+              {match.home.nombre} vs {match.away.nombre}
+            </p>
+          </div>
+          <span className="text-xs font-semibold text-slate-400">
+            {version}
+          </span>
+        </div>
+      </div>
+
+      {/* ESTRATEGIA DE PONDERACIÓN */}
+      <div className="mt-6 rounded-2xl border border-slate-200 bg-slate-50 p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              Estrategia de ponderación aplicada
+            </p>
+            <p className="mt-1 text-sm font-bold text-slate-900">
+              {isDynamic
+                ? `Ponderación dinámica inverse_brier (${validatedMatches} partidos validados)`
+                : `Pesos uniformes 25% c/u (muestra validada: ${validatedMatches}/${minSampleForWeighting})`}
+            </p>
+          </div>
+          <span
+            className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold ${
+              isDynamic
+                ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                : "border-amber-200 bg-amber-50 text-amber-800"
+            }`}
+          >
+            {isDynamic ? "inverse_brier" : "uniform_fallback"}
+          </span>
+        </div>
+
+        <div className="mt-4 flex flex-wrap gap-2">
+          {CONSENSUS_WEIGHT_LABELS.map((item) => (
+            <span
+              key={item.version}
+              className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700"
+            >
+              {item.label}: {format(weights[item.version] * 100, 1)}%
+            </span>
+          ))}
+        </div>
+      </div>
+
+      {/* 1X2 Y MARCADORES */}
+      <div className="mt-6 grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
+        <div className="rounded-2xl border border-slate-200 p-5">
+          <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+            Distribución ponderada 1X2
+          </p>
+          <h4 className="mt-1 text-lg font-black text-slate-900">
+            Escenarios de consenso
+          </h4>
+
+          <div className="mt-6 space-y-6">
+            <ConsensusProbabilityBar
+              label={`Victoria ${match.home.nombre}`}
+              value={outcomes.homeWin.probabilityPct}
+              rangeLabel={`Rango entre modelos: ${format(spread1x2.homeWin.min)}% – ${format(spread1x2.homeWin.max)}% (dispersión ${format(spread1x2.homeWin.spread)} pp)`}
+            />
+            <ConsensusProbabilityBar
+              label="Empate"
+              value={outcomes.draw.probabilityPct}
+              rangeLabel={`Rango entre modelos: ${format(spread1x2.draw.min)}% – ${format(spread1x2.draw.max)}% (dispersión ${format(spread1x2.draw.spread)} pp)`}
+            />
+            <ConsensusProbabilityBar
+              label={`Victoria ${match.away.nombre}`}
+              value={outcomes.awayWin.probabilityPct}
+              rangeLabel={`Rango entre modelos: ${format(spread1x2.awayWin.min)}% – ${format(spread1x2.awayWin.max)}% (dispersión ${format(spread1x2.awayWin.spread)} pp)`}
+            />
+          </div>
+
+          {/* BLOQUE COMPACTO DE RANGO DE CONSENSO */}
+          <div className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              Rango de consenso entre los 4 modelos
+            </p>
+            <div className="mt-3 grid gap-3 sm:grid-cols-3">
+              <div className="rounded-lg bg-white p-3">
+                <p className="text-xs font-semibold text-slate-500">
+                  Victoria local (1)
+                </p>
+                <p className="mt-1 text-sm font-black text-slate-900">
+                  {format(spread1x2.homeWin.min)}% –{" "}
+                  {format(spread1x2.homeWin.max)}%
+                </p>
+              </div>
+              <div className="rounded-lg bg-white p-3">
+                <p className="text-xs font-semibold text-slate-500">
+                  Empate (X)
+                </p>
+                <p className="mt-1 text-sm font-black text-slate-900">
+                  {format(spread1x2.draw.min)}% – {format(spread1x2.draw.max)}%
+                </p>
+              </div>
+              <div className="rounded-lg bg-white p-3">
+                <p className="text-xs font-semibold text-slate-500">
+                  Victoria visitante (2)
+                </p>
+                <p className="mt-1 text-sm font-black text-slate-900">
+                  {format(spread1x2.awayWin.min)}% –{" "}
+                  {format(spread1x2.awayWin.max)}%
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* MARCADORES COMBINADOS */}
+        <div className="rounded-2xl border border-slate-200 p-5">
+          <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+            Marcadores exactos combinados
+          </p>
+          <h4 className="mt-1 text-lg font-black text-slate-900">
+            Resultados más probables
+          </h4>
+
+          {mostCommonScorelines.length === 0 ? (
+            <p className="mt-5 text-sm text-slate-500">
+              No hay marcadores disponibles para combinar.
+            </p>
+          ) : (
+            <div className="mt-5 space-y-3">
+              {mostCommonScorelines.map((row) => (
+                <div
+                  key={row.score}
+                  className="flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3"
+                >
+                  <span className="text-base font-black text-slate-900">
+                    {row.score}
+                  </span>
+                  <span className="text-sm font-bold text-blue-700">
+                    {format(row.probabilityPct)}%
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* MEDIAS ESPERADAS */}
+      <div className="mt-6 grid gap-5 lg:grid-cols-3">
+        <AverageCard
+          label="Goles esperados (consenso)"
+          homeName={match.home.nombre}
+          awayName={match.away.nombre}
+          home={expectedGoals.home}
+          away={expectedGoals.away}
+          total={expectedGoals.total}
+        />
+        <AverageCard
+          label="Córners esperados (consenso)"
+          homeName={match.home.nombre}
+          awayName={match.away.nombre}
+          home={expectedCorners.home}
+          away={expectedCorners.away}
+          total={expectedCorners.total}
+        />
+        <AverageCard
+          label="Amarillas esperadas (consenso)"
+          homeName={match.home.nombre}
+          awayName={match.away.nombre}
+          home={expectedYellowCards.home}
+          away={expectedYellowCards.away}
+          total={expectedYellowCards.total}
+        />
+      </div>
+    </section>
+  );
+}
+
+// =========================================================
 // SWITCHER
 // =========================================================
 
 export function SimulationModelSwitcher({
   simulations,
+  modelPerformance = null,
 }: {
   simulations:
     SimulationSet;
+  modelPerformance?:
+    HistoricalModelPerformance | null;
 }) {
   const [
     activeTab,
     setActiveTab,
   ] =
     useState<SimulationTab>(
-      "v12"
+      "consensus"
+    );
+
+  const consensus =
+    buildWeightedConsensusSimulation(
+      simulations,
+      modelPerformance
     );
 
   return (
@@ -1409,6 +1705,17 @@ export function SimulationModelSwitcher({
       {/* ===================================================
           CONTENIDO
       =================================================== */}
+
+      {activeTab ===
+      "consensus" ? (
+
+        <ConsensusModelPanel
+          consensus={
+            consensus
+          }
+        />
+
+      ) : null}
 
       {activeTab ===
       "v12" ? (

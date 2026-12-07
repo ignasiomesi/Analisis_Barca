@@ -14,6 +14,7 @@
     "test:analysis": "node --test scripts/tests/goal-api.test.mjs",
     "test:statistics": "node --experimental-strip-types --test scripts/tests/statistical-engine.test.mjs",
     "test:simulation": "node --experimental-strip-types --test scripts/tests/match-simulator.test.mjs",
+    "test:consensus": "node --experimental-strip-types --test scripts/tests/consensus-ensemble.test.mjs",
     "test:snapshot-safety": "node --test scripts/tests/analysis-snapshot-helpers.test.mjs",
     "test:current-simulations": "node --conditions=react-server --import tsx --test scripts/tests/current-simulation-runtime.test.mjs",
     "analyze:statistics": "node --experimental-strip-types scripts/run-statistical-engine.mjs",
