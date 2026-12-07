@@ -1,11 +1,14 @@
 import Link from "next/link";
 
 import { AnalysisDashboard } from "@/components/AnalysisDashboard";
+import { getHistoricalModelPerformance } from "@/lib/read-model-performance";
 import { getStatisticalAnalysis } from "@/lib/statistical-engine";
 
 export default async function HomePage() {
-  const analysis =
-    await getStatisticalAnalysis();
+  const [analysis, modelPerformance] = await Promise.all([
+    getStatisticalAnalysis(),
+    getHistoricalModelPerformance(),
+  ]);
 
   return (
     <>
@@ -22,6 +25,7 @@ export default async function HomePage() {
 
       <AnalysisDashboard
         analysis={analysis}
+        modelPerformance={modelPerformance}
       />
     </>
   );

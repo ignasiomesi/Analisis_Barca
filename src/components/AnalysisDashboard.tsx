@@ -21,12 +21,24 @@ import {
 } from "@/components/SimulationModelSwitcher";
 
 import {
+  ModelPerformanceSummary,
+} from "@/components/ModelPerformanceSummary";
+
+import type {
+  HistoricalModelPerformance,
+} from "@/types/model-performance";
+
+import {
   LastMatchProtagonists,
 } from "@/components/LastMatchProtagonists";
 
 import {
   getLiveTacticalAnalysis,
 } from "@/lib/tactics/live-matchup-analysis";
+
+import {
+  loadOptionalTacticalAnalysis,
+} from "@/lib/tactics/safe-tactical-analysis";
 
 import {
   simulateMatchV12,
@@ -505,9 +517,12 @@ function TeamBlock({
 
 export async function AnalysisDashboard({
   analysis,
+  modelPerformance = null,
 }: {
   analysis:
     Analysis;
+  modelPerformance?:
+    HistoricalModelPerformance | null;
 }) {
   /*
    * =======================================================
@@ -517,8 +532,12 @@ export async function AnalysisDashboard({
    * La información ya está almacenada
    * en Supabase.
    */
-  const tacticalAnalysis =
-    await getLiveTacticalAnalysis();
+  const {
+    analysis: tacticalAnalysis,
+    unavailableReason: tacticalUnavailableReason,
+  } = await loadOptionalTacticalAnalysis(
+    getLiveTacticalAnalysis
+  );
 
   // =======================================================
   // ENCONTRAR BARCELONA EN EL MOTOR TÁCTICO
@@ -533,23 +552,25 @@ export async function AnalysisDashboard({
     );
 
   const barcaTactical =
-    String(
-      tacticalAnalysis
-        .teamA
-        .id
-    ) ===
-    barcelonaId
-      ? tacticalAnalysis
-          .teamA
-      : String(
-            tacticalAnalysis
-              .teamB
-              .id
-          ) ===
-          barcelonaId
+    tacticalAnalysis
+      ? String(
+          tacticalAnalysis
+            .teamA
+            .id
+        ) ===
+        barcelonaId
         ? tacticalAnalysis
-            .teamB
-        : null;
+            .teamA
+        : String(
+              tacticalAnalysis
+                .teamB
+                .id
+            ) ===
+            barcelonaId
+          ? tacticalAnalysis
+              .teamB
+          : null
+      : null;
 
   // =======================================================
   // ÚLTIMO PARTIDO DE BARCELONA
@@ -688,6 +709,15 @@ export async function AnalysisDashboard({
             }
           />
 
+        ) : tacticalUnavailableReason ? (
+          <section className="mb-10 rounded-3xl border border-amber-200 bg-amber-50/70 p-6 shadow-sm">
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-amber-800">
+              Contexto táctico e individual pendiente
+            </p>
+            <p className="mt-2 text-sm text-amber-950">
+              {tacticalUnavailableReason} Los protagonistas individuales y los eventos por jugador en Simulation V1.2 aparecerán cuando se sincronicen los registros de jugadores del rival. El resto de métricas, simulaciones y validación histórica siguen operativos.
+            </p>
+          </section>
         ) : null}
 
         {lastBarcelonaMatch && lastMatchValidationHref ? (
@@ -818,6 +848,16 @@ export async function AnalysisDashboard({
         <SimulationModelSwitcher
           simulations={
             simulations
+          }
+        />
+
+        {/* =================================================
+            RENDIMIENTO HISTÓRICO DE MODELOS
+        ================================================= */}
+
+        <ModelPerformanceSummary
+          performance={
+            modelPerformance
           }
         />
 

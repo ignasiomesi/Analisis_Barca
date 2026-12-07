@@ -1702,10 +1702,14 @@ function buildTimeline({
 
 function tacticalTeamById(
   analysis:
-    TacticalAnalysis,
+    TacticalAnalysis | null,
   id:
     string | number
-) {
+): TacticalTeam | null {
+  if (!analysis) {
+    return null;
+  }
+
   const targetId =
     String(
       id
@@ -1750,7 +1754,7 @@ export function simulateMatchV12(
   analysis:
     Analysis,
   tacticalAnalysis:
-    TacticalAnalysis,
+    TacticalAnalysis | null,
   requestedIterations =
     10_000
 ) {
@@ -1787,6 +1791,122 @@ export function simulateMatchV12(
         .away
         .id
     );
+
+  if (
+    !homeTactical ||
+    !awayTactical
+  ) {
+    return {
+      ...base,
+
+      version:
+        MODEL_VERSION,
+
+      baseVersion:
+        base.version,
+
+      eventModel: {
+        home: {
+          id: String(
+            analysis
+              .nextMatch
+              .home
+              .id
+          ),
+
+          name:
+            analysis
+              .nextMatch
+              .home
+              .nombre,
+
+          players: 0,
+
+          assistProbability: 0,
+        },
+
+        away: {
+          id: String(
+            analysis
+              .nextMatch
+              .away
+              .id
+          ),
+
+          name:
+            analysis
+              .nextMatch
+              .away
+              .nombre,
+
+          players: 0,
+
+          assistProbability: 0,
+        },
+      },
+
+      examples:
+        base.examples.map(
+          example => ({
+            ...example,
+
+            events:
+              [] as SimulationPlayerEvent[],
+          })
+        ),
+
+      methodology: {
+        ...base.methodology,
+
+        version:
+          MODEL_VERSION,
+
+        playerEvents: {
+          enabled:
+            false,
+
+          source:
+            "player-engine-v1 + tactical roles",
+
+          scorerAssignment: [
+            "goles por 90",
+            "tiros al arco por 90",
+            "tiros por 90",
+            "actividad reciente",
+            "rol táctico",
+          ],
+
+          assistAssignment: [
+            "asistencias por 90",
+            "pases clave por 90",
+            "ocasiones creadas por 90",
+            "actividad reciente",
+            "rol táctico",
+          ],
+
+          yellowCardAssignment: [
+            "amarillas por 90",
+            "faltas por 90",
+            "duelos por 90",
+            "actividad reciente",
+            "rol táctico",
+          ],
+
+          eventMinutes:
+            "uniform_1_to_90",
+
+          eventMinuteCalibration:
+            false,
+
+          scorePreservedFromV11:
+            true,
+
+          note:
+            "Eventos individuales no disponibles temporalmente por falta de registros de jugadores en uno de los equipos; el marcador y las métricas colectivas se conservan intactos.",
+        },
+      },
+    };
+  }
 
   const homeTeam =
     buildTeamEventModel(
